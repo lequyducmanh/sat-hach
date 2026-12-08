@@ -367,8 +367,9 @@ const SUBCMD=[{id:'left',n:'Rẽ trái',k:'←'},{id:'right',n:'Rẽ phải',k:'
 
 /* ===== Lưu trữ ===== */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const DEF={name:'Lê Quý Đức Mạnh',cls:'B',trans:'manual',pass:80,voice:true,rate:1,voiceURI:'',beep:true,kbd:true,confirmSus:true,gpsCheck:true,autoGps:false,wake:true,tu:true,tuMin:10,tuMax:20,tuScope:'all',tuShow:true};
+const DEF={name:'Lê Quý Đức Mạnh',cls:'B',trans:'manual',pass:80,voice:true,rate:1,voiceURI:'',beep:true,kbd:true,confirmSus:true,gpsCheck:true,autoGps:false,wake:true,tu:true,tuMin:10,tuMax:20,tuScope:'all',tuShow:true,pitch:1,sayAll:true,sayScore:true};
 let cfg={...DEF,...store.get('sh_cfg',{})};
+if(!cfg.v2){cfg.rate=.95;cfg.pitch=1;cfg.v2=1}
 let hist=store.get('sh_hist',[]);
 const fresh=()=>({v:2,status:'idle',phase:'',start:0,lockAt:0,dist:0,vmax:0,vsum:0,vn:0,events:[],lastCmd:null,result:null,pend:null,xp:null,g3:null,done:{}});
 let S=store.get('sh_cur',null);
@@ -404,15 +405,35 @@ function tuTick(){
   if(!active()){S.tu=null;return}
   if(now()>=S.tu.at){const ph=S.tu.ph;S.tu=null;playTu();flash('TU — hết bài '+PHN[ph].toLowerCase());
     addEv({type:'tu',text:'Tiếng TU – kết thúc bài '+PHN[ph]});
-    if(ph==='kt')toast('Đã có tiếng TU kết thúc bài thi — bấm "Chốt kết quả".',4000)}
+    if(ph==='kt'){toast('Đã có tiếng TU kết thúc bài thi — bấm "Chốt kết quả".',4000);say('Bài thi đã kết thúc. Mời chốt kết quả.',{delay:1100})}}
 }
 let voices=[];
 function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){voices=[]}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
 const viVoices=()=>voices.filter(v=>/^vi/i.test(v.lang));
-function speak(t){if(!cfg.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';u.rate=cfg.rate;u.volume=1;const v=voices.find(v=>v.voiceURI===cfg.voiceURI)||viVoices()[0];if(v)u.voice=v;setTimeout(()=>speechSynthesis.speak(u),cfg.beep?280:0)}catch(e){}}
+/* Chọn giọng tiếng Việt tự nhiên nhất trên máy: ưu tiên giọng Natural/Neural/Online (Edge), mạng (Google), Nâng cao (iOS) */
+function voiceScore(v){if(!/^vi/i.test(v.lang))return -1;const n=(v.name+' '+v.voiceURI).toLowerCase();let s=10;
+  if(/natural|neural|wavenet|online/.test(n))s+=60;if(/premium|enhanced|nâng cao|siri/.test(n))s+=45;if(/network/.test(n))s+=40;if(/google/.test(n))s+=20;if(/hoaimy|linh|female|nữ/.test(n))s+=6;if(v.localService===false)s+=4;return s}
+function bestVoice(){if(cfg.voiceURI){const v=voices.find(v=>v.voiceURI===cfg.voiceURI);if(v)return v}let b=null,bs=-1;for(const v of voices){const sc=voiceScore(v);if(sc>bs){bs=sc;b=v}}return bs>=0?b:null}
+const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
+/* Đọc từng câu riêng để có ngắt nghỉ tự nhiên; câu ngắn, có dấu phẩy để lên xuống giọng */
+function speak(t,o={}){
+  if(!cfg.voice||!t)return;
+  try{const sy=speechSynthesis;if(o.queue!==true)sy.cancel();
+    const parts=String(t).split(/(?<=[.!?…])\s+/).map(x=>x.trim()).filter(Boolean),v=bestVoice();
+    const go=()=>parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);u.lang='vi-VN';u.rate=cfg.rate*(i===0&&o.lead?.96:1);u.pitch=cfg.pitch*(o.soft?.97:1);u.volume=1;if(v)u.voice=v;sy.speak(u)});
+    const d=o.delay??(cfg.beep?240:0);d?setTimeout(go,d):go()}catch(e){}
+}
+function say(t,o){if(cfg.sayAll)speak(t,o)}
+let spUnlocked=false;
+document.addEventListener('pointerdown',()=>{if(spUnlocked)return;spUnlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}},{passive:true});
+const NUMW={5:'năm',10:'mười'};
+const SPK={qt1:'dừng đỗ cách lề quá hai mươi lăm xăng ti mét',qt2:'vượt đèn đỏ',qt3:'đi sai làn đường',qt4:'vượt xe sai quy định',qt5:'dừng đỗ sai nơi quy định',qt6:'không nhường đường theo quy định',qt7:'vi phạm biển báo, vạch kẻ đường',qt8:'vi phạm quy tắc giao thông',
+  c_seat:'không thắt dây an toàn',c_lsig:'không bật xi nhan trái khi xuất phát',c_hb1:'không nhả hết phanh tay khi khởi hành',c_13:'không tăng từ số một lên số ba, trong mười lăm mét',c_up:'không tăng số, tăng tốc, trong một trăm mét',c_dn:'không giảm số, giảm tốc, trong một trăm mét',
+  c_rsig:'không bật xi nhan phải khi kết thúc',c_np:'không về số N, hoặc số P',c_hb2:'không kéo phanh tay khi kết thúc',c_jerk:'xe rung giật mạnh',c_stall:'xe chết máy',c_rpm:'động cơ quá bốn nghìn vòng một phút',
+  HL:'không thực hiện đúng hiệu lệnh của sát hạch viên',TN:'xử lý tình huống không hợp lý, gây tai nạn',CL:'choạng lái quá làn đường, khi tăng hoặc giảm số',XP:'quá ba mươi giây, chưa đi qua vị trí xuất phát'};
 function flash(t){$('flashTxt').textContent=t;const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>f.classList.remove('on'),2200)}
-function announce(t){beep(1046,.14,2);speak(t);flash('Hiệu lệnh: '+t)}
+function announce(t){beep(1046,.14,2);speak(cap(t.toLowerCase())+'.',{lead:true});flash('Hiệu lệnh: '+t)}
 
 /* ===== Giữ màn hình sáng & toàn màn hình ===== */
 let wl=null;
@@ -472,14 +493,14 @@ function gpsLabel(){
 
 /* ===== Kiểm tra tự động bằng GPS ===== */
 let suggQ=[];
-function suggest(s){if(cfg.autoGps){if(s.kind==='err')penalize(s.code,null,s.why);else doSuspend(s.code,s.why);return}suggQ.push(s);renderSugg();beep(520,.18,2,'triangle')}
+function suggest(s){if(cfg.autoGps){if(s.kind==='err')penalize(s.code,null,s.why);else doSuspend(s.code,s.why);return}suggQ.push(s);renderSugg();say('GPS phát hiện, '+(SPK[s.code]||'')+'. Mời xác nhận.',{soft:true});beep(520,.18,2,'triangle')}
 function renderSugg(){
   const box=$('sugg'),s=suggQ[0];
   if(!s||!active()){box.classList.remove('on');box.innerHTML='';suggQ=active()?suggQ:[];return}
   const isS=s.kind==='susp',name=isS?('Đình chỉ '+s.code):ALL[s.code].n;
   box.innerHTML=`<div class="sg ${isS?'p':''}"><div class="t"><b>GPS phát hiện: ${esc(name)}${isS?'':' (−'+ALL[s.code].pts+')'}</b>${esc(s.why)}</div><button class="btn ${isS?'vio2':'dan'}" id="sgY">${isS?'Đình chỉ':'Trừ điểm'}</button><button class="btn" id="sgN">Bỏ qua</button></div>`;
   $('sgY').onclick=()=>{suggQ.shift();if(isS)doSuspend(s.code,s.why);else penalize(s.code,null,s.why);renderSugg()};
-  $('sgN').onclick=()=>{suggQ.shift();addEv({type:'gps',text:'Bỏ qua gợi ý GPS: '+name});renderSugg()};
+  $('sgN').onclick=()=>{suggQ.shift();say('Đã bỏ qua.',{delay:0});addEv({type:'gps',text:'Bỏ qua gợi ý GPS: '+name});renderSugg()};
   box.classList.add('on');
 }
 function checks(){
@@ -540,15 +561,17 @@ function penalize(id,el,why){
   if(suspended()){toast('Bài thi đã bị đình chỉ.');return}
   const v=ALL[id],before=score();
   addEv({type:'err',code:id,grp:v.grp,pts:v.pts,text:'Ghi nhận lỗi: '+v.n+(why?' — GPS':''),why:why||''});
-  beep(330,.22,1,'square');hitFx(v.pts,el);
-  if(score()<cfg.pass&&before>=cfg.pass)toast('Điểm đã xuống dưới mức đạt ('+cfg.pass+').',3000);
+  beep(440,.12,1,'triangle');hitFx(v.pts,el);
+  const sc=score(),drop=sc<cfg.pass&&before>=cfg.pass;
+  say((why?'Theo GPS, ':'')+cap(SPK[id]||v.n)+'. Trừ '+(NUMW[v.pts]||v.pts)+' điểm.'+(cfg.sayScore?' Còn '+sc+' điểm.':'')+(drop?' Điểm đã dưới mức đạt.':''),{soft:true});
+  if(drop)toast('Điểm đã xuống dưới mức đạt ('+cfg.pass+').',3000);
 }
 function g3Toggle(){
   if(S.g3){g3Stop();return}
   if(!active()||suspended()){toast(S.status==='idle'?'Bấm "Xuất phát" trước.':'Không thể ghi lỗi lúc này.');return}
   const v=gpsSpeed();if(v!==null&&v>=20){toast('GPS đang báo '+Math.round(v)+' km/h (≥ 20) — lỗi này chỉ tính khi dưới 20 km/h.');return}
   S.g3={id:'g3_'+now(),start:now()};
-  addEv({type:'err',code:'g3',gid:S.g3.id,grp:'TG',pts:0,text:'Dùng số ≥ 3 khi dưới 20 km/h'});beep(330,.15,1,'square');
+  addEv({type:'err',code:'g3',gid:S.g3.id,grp:'TG',pts:0,text:'Dùng số ≥ 3 khi dưới 20 km/h'});beep(440,.12,1,'triangle');say('Bắt đầu tính lỗi, dùng số ba khi dưới hai mươi ki lô mét giờ. Cứ ba giây, trừ hai điểm.',{soft:true});
 }
 function g3Tick(){
   if(!S.g3)return;const e=S.events.find(x=>x.gid===S.g3.id);if(!e){S.g3=null;return}
@@ -556,16 +579,17 @@ function g3Tick(){
   if(pts!==e.pts){e.pts=pts;save();render();hitFx(2);beep(300,.1,1,'square')}
   $('g3H').textContent='Đang đếm '+Math.floor(secs)+' giây · bấm để dừng';$('g3R').textContent='−'+pts+' điểm';
 }
-function g3Stop(reason){
+function g3Stop(reason,o={}){
   if(!S.g3)return;const e=S.events.find(x=>x.gid===S.g3.id);const secs=Math.floor((now()-S.g3.start)/1000);S.g3=null;
   if(e){if(e.pts===0){S.events.splice(S.events.indexOf(e),1)}else e.text+=` (${secs} giây)`}
+  if(e&&!o.silent)say(e.pts?'Dừng tính lỗi. Bị trừ '+e.pts+' điểm. Còn '+score()+' điểm.':'Đã hủy tính lỗi.',{soft:true});
   if(reason)toast('Dừng đếm: '+reason);save();render();
 }
 function doSuspend(id,why){
-  if(!active()||suspended())return;g3Stop();
+  if(!active()||suspended())return;g3Stop(null,{silent:true});
   const s=SUS.find(x=>x.id===id);
   addEv({type:'susp',code:id,text:'Đình chỉ: '+id+' – '+s.n+(why?' (GPS)':'')});
-  beep(220,.4,2,'sawtooth');speak('Đình chỉ sát hạch');
+  beep(220,.35,2,'triangle');say('Đình chỉ sát hạch. Lý do, '+(SPK[id]||s.n)+'. Kết quả, không đạt.');
   S.pend=null;S.xp=null;S.tu=null;S.status='ending';S.phase='kt';save();render();
 }
 function suspend(id){
@@ -578,13 +602,13 @@ function suspend(id){
 }
 function undo(){
   if(!active())return;
-  if(S.g3){const ge=S.events.find(x=>x.gid===S.g3.id);const gp=ge?ge.pts:0;g3Stop();if(!gp){toast('Đã hủy đếm.');return}}
+  if(S.g3){const ge=S.events.find(x=>x.gid===S.g3.id);const gp=ge?ge.pts:0;g3Stop(null,{silent:true});if(!gp){toast('Đã hủy đếm.');return}}
   const e=[...S.events].reverse().find(e=>(e.type==='err'||e.type==='susp')&&!e.undone);
   if(!e){toast('Không có lỗi để hoàn tác.');return}
   e.undone=true;
   if(e.type==='susp'&&!S.events.some(x=>x.type==='end'))S.status='running';
   addEv({type:'sys',text:'Hoàn tác: '+e.text.replace(/^Ghi nhận lỗi: |^Đình chỉ: /,'')+(e.pts?' (+'+e.pts+')':'')});
-  toast('Đã hoàn tác.');
+  toast('Đã hoàn tác.');say('Đã hoàn tác. '+(suspended()?'':'Còn '+score()+' điểm.'),{delay:0});
 }
 
 /* ===== Chốt kết quả ===== */
@@ -602,7 +626,7 @@ function lockResult(){
      const r=summary();S.result=r;
      S.events.push({t:elapsed(),type:'sum',text:r.score===null?'Kết quả: Không đạt (đình chỉ)':'Điểm chốt: '+r.score+' điểm'});
      hist.unshift(r);hist=hist.slice(0,300);store.set('sh_hist',hist);save();render();
-     beep(r.pass?1318:262,.25,r.pass?3:2);speak(r.pass?'Đạt':'Không đạt');showResult(r);
+     beep(r.pass?1318:262,.25,r.pass?3:2);say(r.score===null?'Kết quả, không đạt. Bài thi bị đình chỉ.':(r.pass?'Chúc mừng! Kết quả, đạt. '+r.score+' điểm.':'Kết quả, không đạt. '+r.score+' điểm. Cố gắng lần sau nhé.'),{delay:600});showResult(r);
    }}]);
 }
 function resultText(r){
@@ -626,7 +650,7 @@ function showResult(r){
    [{t:'Sao chép',f:()=>copyText(resultText(r))},{t:'Tải .txt',f:()=>saveTxt(resultText(r),'ket-qua-sat-hach.txt')},{t:'Bài thi mới',c:'pri',f:()=>{closeDlg();newExam(true)}}]);
 }
 function newExam(force){
-  const go=()=>{S=fresh();suggQ=[];gps.last=null;save();render();closeDlg();toast('Sẵn sàng bài thi mới.')};
+  const go=()=>{S=fresh();suggQ=[];gps.last=null;save();render();closeDlg();toast('Sẵn sàng bài thi mới.');say('Sẵn sàng bài thi mới.',{delay:0})};
   if(force||S.status==='idle'||S.status==='done'){go();return}
   openDlg('Hủy bài thi đang diễn ra?','<p style="margin:0;font-size:16px">Bài thi hiện tại chưa chốt kết quả và sẽ không được lưu vào lịch sử.</p>',[{t:'Không',f:closeDlg},{t:'Hủy và làm bài mới',c:'dan',f:go}]);
 }
@@ -666,10 +690,13 @@ function settingsDlg(){
    <div class="fld2"><div class="fld"><label for="fCls">Hạng</label><select id="fCls">${['B','C1','C','D1','D2','D','B1/B','B2'].map(x=>`<option ${x===cfg.cls?'selected':''}>${x}</option>`).join('')}</select></div>
    <div class="fld"><label for="fTr">Loại xe</label><select id="fTr"><option value="manual" ${cfg.trans==='manual'?'selected':''}>Số sàn</option><option value="auto" ${cfg.trans==='auto'?'selected':''}>Số tự động</option></select></div></div>
    <div class="fld2"><div class="fld"><label for="fPass">Điểm đạt tối thiểu</label><input id="fPass" type="number" inputmode="numeric" min="50" max="100" value="${cfg.pass}" ${running?'disabled':''}></div>
-   <div class="fld"><label for="fRate">Tốc độ đọc hiệu lệnh: <span id="rateV">${cfg.rate}</span></label><input id="fRate" type="range" min=".6" max="1.4" step=".1" value="${cfg.rate}"></div></div>
-   <div class="fld"><label for="fVoice">Giọng đọc</label><select id="fVoice"><option value="">Tự động (ưu tiên tiếng Việt)</option>${voices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===cfg.voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>
-    <span class="hint">${vv.length?'Đã tìm thấy '+vv.length+' giọng tiếng Việt.':'Chưa thấy giọng tiếng Việt trên máy này — hiệu lệnh vẫn hiện chữ lớn kèm tiếng bíp. Android: cài "Dữ liệu giọng nói tiếng Việt" trong Google TTS; iPhone/iPad: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt.'}</span></div>
+   <div class="fld"><label for="fRate">Tốc độ đọc hiệu lệnh: <span id="rateV">${cfg.rate}</span></label><input id="fRate" type="range" min=".6" max="1.4" step=".05" value="${cfg.rate}"></div></div>
+   <div class="fld"><label for="fVoice">Giọng đọc</label><select id="fVoice"><option value="">Tự động — giọng Việt tự nhiên nhất (${esc(bestVoice()?bestVoice().name:'chưa có')})</option>${[...voices].sort((a,b)=>voiceScore(b)-voiceScore(a)).map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===cfg.voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>
+    <span class="hint">${vv.length?'Có '+vv.length+' giọng tiếng Việt. Giọng giống người thật nhất: máy tính dùng Microsoft Edge (HoaiMy / NamMinh "Natural"); Android: Google Tiếng Việt; iPhone/iPad: tải giọng "Linh (Nâng cao)" trong Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói.':'Chưa thấy giọng tiếng Việt trên máy này — hiệu lệnh vẫn hiện chữ lớn kèm tiếng bíp. Android: cài "Dữ liệu giọng nói tiếng Việt" trong Google TTS; iPhone/iPad: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt.'}</span></div>
+   <div class="fld"><label for="fPitch">Cao độ giọng: <span id="pitchV">${cfg.pitch}</span></label><input id="fPitch" type="range" min=".8" max="1.2" step=".05" value="${cfg.pitch}"></div>
    <label class="tg"><span>Đọc hiệu lệnh bằng giọng nói</span><input type="checkbox" id="fV" ${cfg.voice?'checked':''}></label>
+   <label class="tg"><span>Đọc khi bấm từng nút<small>Lỗi, đình chỉ, hoàn tác, chốt kết quả, gợi ý GPS</small></span><input type="checkbox" id="fSA" ${cfg.sayAll?'checked':''}></label>
+   <label class="tg"><span>Đọc điểm còn lại sau mỗi lỗi</span><input type="checkbox" id="fSS" ${cfg.sayScore?'checked':''}></label>
    <label class="tg"><span>Tiếng bíp báo hiệu lệnh / lỗi</span><input type="checkbox" id="fB" ${cfg.beep?'checked':''}></label>
    <label class="tg"><span>Giữ màn hình luôn sáng khi đang thi</span><input type="checkbox" id="fW" ${cfg.wake?'checked':''}></label>
    <label class="tg"><span>Kiểm tra bằng GPS<small>Bài tăng/giảm số trong 100 m, đình chỉ 30 giây xuất phát</small></span><input type="checkbox" id="fG" ${cfg.gpsCheck?'checked':''}></label>
@@ -682,12 +709,12 @@ function settingsDlg(){
    <label class="tg"><span>Hỏi xác nhận khi đình chỉ</span><input type="checkbox" id="fC" ${cfg.confirmSus?'checked':''}></label>
    <label class="tg"><span>Hiện phím tắt trên nút (bàn phím)</span><input type="checkbox" id="fK" ${cfg.kbd?'checked':''}></label>
    ${running?'<p class="hint">Đang có bài thi: điểm đạt chỉ đổi được khi chưa xuất phát.</p>':''}`,
-   [{t:'Nghe thử TU',f:()=>playTu()},{t:'Nghe thử hiệu lệnh',f:()=>{readForm();beep(1046,.14,2);speak('Tăng số')}},{t:'Hủy',f:closeDlg},{t:'Lưu',c:'pri',f:()=>{readForm();store.set('sh_cfg',cfg);render();closeDlg();toast('Đã lưu cài đặt.')}}]);
-  $('fRate').oninput=e=>$('rateV').textContent=e.target.value;
+   [{t:'Nghe thử TU',f:()=>playTu()},{t:'Nghe thử giọng',f:()=>{readForm();beep(440,.12,1,'triangle');speak('Xe chết máy. Trừ năm điểm. Còn chín mươi lăm điểm.',{soft:true})}},{t:'Hủy',f:closeDlg},{t:'Lưu',c:'pri',f:()=>{readForm();store.set('sh_cfg',cfg);render();closeDlg();toast('Đã lưu cài đặt.')}}]);
+  $('fRate').oninput=e=>$('rateV').textContent=e.target.value;$('fPitch').oninput=e=>$('pitchV').textContent=e.target.value;
   function readForm(){cfg.name=$('fName').value.trim()||DEF.name;cfg.cls=$('fCls').value;cfg.trans=$('fTr').value;
     if(!$('fPass').disabled)cfg.pass=Math.min(100,Math.max(50,parseInt($('fPass').value)||80));
     cfg.rate=parseFloat($('fRate').value);cfg.voiceURI=$('fVoice').value;cfg.voice=$('fV').checked;cfg.beep=$('fB').checked;cfg.wake=$('fW').checked;cfg.gpsCheck=$('fG').checked;cfg.autoGps=$('fA').checked;cfg.confirmSus=$('fC').checked;cfg.kbd=$('fK').checked;
-    cfg.tu=$('fTu').checked;cfg.tuMin=Math.min(120,Math.max(1,parseFloat($('fTuA').value)||10));cfg.tuMax=Math.min(120,Math.max(cfg.tuMin,parseFloat($('fTuB').value)||20));cfg.tuScope=$('fTuS').value;cfg.tuShow=$('fTuV').checked}
+    cfg.tu=$('fTu').checked;cfg.pitch=parseFloat($('fPitch').value);cfg.sayAll=$('fSA').checked;cfg.sayScore=$('fSS').checked;cfg.tuMin=Math.min(120,Math.max(1,parseFloat($('fTuA').value)||10));cfg.tuMax=Math.min(120,Math.max(cfg.tuMin,parseFloat($('fTuB').value)||20));cfg.tuScope=$('fTuS').value;cfg.tuShow=$('fTuV').checked}
 }
 function guideDlg(){
   openDlg('Hướng dẫn sử dụng',`<div class="gl">
