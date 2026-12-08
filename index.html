@@ -367,13 +367,19 @@ const SUBCMD=[{id:'left',n:'Rẽ trái',k:'←'},{id:'right',n:'Rẽ phải',k:'
 
 /* ===== Lưu trữ ===== */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const DEF={name:'Lê Quý Đức Mạnh',cls:'B',trans:'manual',pass:80,voice:true,rate:1.2,voiceURI:'',beep:true,kbd:true,confirmSus:true,gpsCheck:true,autoGps:false,wake:true,tu:true,tuMin:10,tuMax:20,tuScope:'all',tuShow:true,pitch:1,sayAll:true,sayScore:true,cvoice:'airy',useClaude:true};
-let cfg={...DEF,...store.get('sh_cfg',{})};
+const STU={name:'',cls:'B',trans:'manual'};
+const DEF={...STU,pass:80,voice:true,rate:1.2,voiceURI:'',beep:true,kbd:true,confirmSus:true,gpsCheck:true,autoGps:false,wake:true,tu:true,tuMin:10,tuMax:20,tuScope:'all',tuShow:true,pitch:1,sayAll:true,sayScore:true,cvoice:'airy',useClaude:true};
+let cfg={...DEF,...store.get('sh_cfg',{}),...STU};
+/* Thông tin học viên chỉ giữ trong phiên đang mở: F5 / mở lại là nhập mới. Cài đặt thiết bị (giọng, TU, GPS…) vẫn được nhớ */
+const saveCfg=()=>{const c={...cfg};delete c.name;delete c.cls;delete c.trans;store.set('sh_cfg',c)};
 if(!cfg.v5){cfg.rate=1.2;cfg.pitch=cfg.pitch||1;cfg.v2=cfg.v3=cfg.v4=cfg.v5=1}
 let hist=store.get('sh_hist',[]);
 const fresh=()=>({v:2,status:'idle',phase:'',start:0,lockAt:0,dist:0,vmax:0,vsum:0,vn:0,events:[],lastCmd:null,result:null,pend:null,xp:null,g3:null,done:{}});
 let S=store.get('sh_cur',null);
 if(!S||S.v!==2)S=fresh();
+/* Đang thi dở mà lỡ F5: khôi phục bài và thông tin học viên của bài đó; còn lại bắt đầu trang trắng */
+const resumed=(S.status==='running'||S.status==='ending')&&!!S.stu;
+if(resumed)Object.assign(cfg,S.stu);else{S=fresh();store.set('sh_cur',S)}
 const save=()=>store.set('sh_cur',S);
 
 /* ===== Tiện ích ===== */
@@ -533,7 +539,7 @@ function command(kind){
   if(kind==='go'){
     if(S.status!=='idle'){toast('Bài thi đã xuất phát.');return}
     gpsStart();keepAwake();
-    S.status='running';S.start=now();S.phase='xp';S.done.xp=true;S.lastCmd='Xuất phát';S.dist=0;S.vmax=0;gps.last=null;
+    S.stu={name:cfg.name,cls:cfg.cls,trans:cfg.trans};S.status='running';S.start=now();S.phase='xp';S.done.xp=true;S.lastCmd='Xuất phát';S.dist=0;S.vmax=0;gps.last=null;
     S.xp={t0:now(),d0:0};scheduleTu('xp');
     addEv({type:'sys',text:'Bắt đầu bài thi'});announce('Xuất phát');return}
   if(S.status!=='running'){toast(S.status==='idle'?'Bấm "Xuất phát" trước.':'Đã phát hiệu lệnh kết thúc.');return}
@@ -655,7 +661,7 @@ function showResult(r){
    [{t:'Sao chép',f:()=>copyText(resultText(r))},{t:'Tải .txt',f:()=>saveTxt(resultText(r),'ket-qua-sat-hach.txt')},{t:'Bài thi mới',c:'pri',f:()=>{closeDlg();newExam(true)}}]);
 }
 function newExam(force){
-  const go=()=>{S=fresh();suggQ=[];gps.last=null;save();render();closeDlg();toast('Sẵn sàng bài thi mới.');say('Sẵn sàng bài thi mới.',{delay:0})};
+  const go=()=>{S=fresh();suggQ=[];gps.last=null;Object.assign(cfg,STU);save();render();closeDlg();settingsDlg(true)};
   if(force||S.status==='idle'||S.status==='done'){go();return}
   openDlg('Hủy bài thi đang diễn ra?','<p style="margin:0;font-size:16px">Bài thi hiện tại chưa chốt kết quả và sẽ không được lưu vào lịch sử.</p>',[{t:'Không',f:closeDlg},{t:'Hủy và làm bài mới',c:'dan',f:go}]);
 }
@@ -688,10 +694,10 @@ function historyDlg(){
   $('dBody').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const h=hist[+b.dataset.h];openDlg('Chi tiết bài thi',`<pre style="white-space:pre-wrap;font:14px/1.6 'Be Vietnam Pro',sans-serif;margin:0">${esc(resultText(h))}</pre>`,[{t:'Sao chép',f:()=>copyText(resultText(h))},{t:'Tải .txt',f:()=>saveTxt(resultText(h),'ket-qua-sat-hach.txt')},{t:'Quay lại',c:'pri',f:historyDlg}])});
   $('dBody').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{hist.splice(+b.dataset.del,1);store.set('sh_hist',hist);historyDlg()});
 }
-function settingsDlg(){
+function settingsDlg(start){
   loadVoices();const vv=viVoices();const running=active();
-  openDlg('Cài đặt',`
-   <div class="fld"><label for="fName">Họ tên học viên</label><input id="fName" value="${esc(cfg.name)}" autocomplete="off"></div>
+  openDlg(start?'Nhập thông tin bài thi':'Cài đặt',`
+   <div class="fld"><label for="fName">Họ tên học viên</label><input id="fName" value="${esc(cfg.name)}" placeholder="Nhập họ tên học viên" autocomplete="off" autocapitalize="words" enterkeyhint="done"></div>
    <div class="fld2"><div class="fld"><label for="fCls">Hạng</label><select id="fCls">${['B','C1','C','D1','D2','D','B1/B','B2'].map(x=>`<option ${x===cfg.cls?'selected':''}>${x}</option>`).join('')}</select></div>
    <div class="fld"><label for="fTr">Loại xe</label><select id="fTr"><option value="manual" ${cfg.trans==='manual'?'selected':''}>Số sàn</option><option value="auto" ${cfg.trans==='auto'?'selected':''}>Số tự động</option></select></div></div>
    <div class="fld2"><div class="fld"><label for="fPass">Điểm đạt tối thiểu</label><input id="fPass" type="number" inputmode="numeric" min="50" max="100" value="${cfg.pass}" ${running?'disabled':''}></div>
@@ -716,9 +722,10 @@ function settingsDlg(){
    <label class="tg"><span>Hỏi xác nhận khi đình chỉ</span><input type="checkbox" id="fC" ${cfg.confirmSus?'checked':''}></label>
    <label class="tg"><span>Hiện phím tắt trên nút (bàn phím)</span><input type="checkbox" id="fK" ${cfg.kbd?'checked':''}></label>
    ${running?'<p class="hint">Đang có bài thi: điểm đạt chỉ đổi được khi chưa xuất phát.</p>':''}`,
-   [{t:'Nghe thử TU',f:()=>playTu()},{t:'Nghe thử giọng',f:()=>{readForm();beep(440,.12,1,'triangle');speak('Xe chết máy, trừ năm điểm. Còn chín mươi lăm điểm.',{soft:true})}},{t:'Hủy',f:closeDlg},{t:'Lưu',c:'pri',f:()=>{readForm();store.set('sh_cfg',cfg);render();closeDlg();toast('Đã lưu cài đặt.')}}]);
+   [{t:'Nghe thử TU',f:()=>playTu()},{t:'Nghe thử giọng',f:()=>{readForm();beep(440,.12,1,'triangle');speak('Xe chết máy, trừ năm điểm. Còn chín mươi lăm điểm.',{soft:true})}},...(start?[]:[{t:'Hủy',f:closeDlg}]),{t:start?'Bắt đầu':'Lưu',c:'pri',f:()=>{readForm();saveCfg();if(S.stu)S.stu={name:cfg.name,cls:cfg.cls,trans:cfg.trans};save();render();closeDlg();if(start){toast('Sẵn sàng. Bấm "Xuất phát" khi học viên đã vào xe.');say('Sẵn sàng. Mời học viên '+(cfg.name||'')+' chuẩn bị.',{delay:0})}else toast('Đã lưu cài đặt.')}}]);
+  if(start)setTimeout(()=>{try{$('fName').focus()}catch(e){}},60);
   $('fRate').oninput=e=>$('rateV').textContent=e.target.value;$('fPitch').oninput=e=>$('pitchV').textContent=e.target.value;
-  function readForm(){cfg.name=$('fName').value.trim()||DEF.name;cfg.cls=$('fCls').value;cfg.trans=$('fTr').value;
+  function readForm(){cfg.name=$('fName').value.trim();cfg.cls=$('fCls').value;cfg.trans=$('fTr').value;
     if(!$('fPass').disabled)cfg.pass=Math.min(100,Math.max(50,parseInt($('fPass').value)||80));
     cfg.rate=parseFloat($('fRate').value);cfg.voiceURI=$('fVoice').value;cfg.voice=$('fV').checked;cfg.beep=$('fB').checked;cfg.wake=$('fW').checked;cfg.gpsCheck=$('fG').checked;cfg.autoGps=$('fA').checked;cfg.confirmSus=$('fC').checked;cfg.kbd=$('fK').checked;
     cfg.tu=$('fTu').checked;cfg.pitch=parseFloat($('fPitch').value);if($('fCV')){cfg.cvoice=$('fCV').value;cfg.useClaude=$('fUC').checked}cfg.sayAll=$('fSA').checked;cfg.sayScore=$('fSS').checked;cfg.tuMin=Math.min(120,Math.max(1,parseFloat($('fTuA').value)||10));cfg.tuMax=Math.min(120,Math.max(cfg.tuMin,parseFloat($('fTuB').value)||20));cfg.tuScope=$('fTuS').value;cfg.tuShow=$('fTuV').checked}
@@ -755,7 +762,7 @@ $('btnHistory').onclick=historyDlg;$('btnGuide').onclick=guideDlg;$('btnLogDetai
 
 function scoreClass(){const su=suspended(),sc=score();return su?'susp':sc<cfg.pass?'bad':sc<cfg.pass+10?'warn':''}
 function render(){
-  $('iName').textContent=cfg.name;$('iClass').textContent=cfg.cls;$('iCar').textContent=cfg.trans==='auto'?'Số tự động':'Số sàn';
+  $('iName').textContent=cfg.name||'Chưa nhập tên học viên';$('iClass').textContent=cfg.cls;$('iCar').textContent=cfg.trans==='auto'?'Số tự động':'Số sàn';
   const su=suspended(),sc=score(),cl=scoreClass();
   $('scoreBox').className='scoreT'+(cl?' '+cl:'');
   $('score').textContent=su?'Đình chỉ':sc;$('scoreOf').textContent=su?'':'/ 100';
@@ -819,6 +826,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 
 render();
+if(resumed)toast('Đã khôi phục bài thi đang dở của '+(cfg.name||'học viên')+'.',3500);else settingsDlg(true);
 try{if(active())gpsStart();else if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')gpsStart()}).catch(()=>{})}catch(e){}
 }
 </script>
