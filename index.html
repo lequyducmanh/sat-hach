@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07142b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Luyện sát hạch đường trường</title>
+<meta name="claude:search" content="Bảng điều khiển luyện thi sát hạch lái xe ô tô phần đường trường cho người hướng dẫn ngồi trên xe. Đo tốc độ và số km thật bằng GPS của điện thoại hoặc máy tính bảng, phát hiệu lệnh bằng giọng nói, trừ điểm theo lỗi, tự kiểm tra bài tăng số và giảm số trong 100 m, đình chỉ và chốt kết quả Đạt hoặc Không đạt. Giao diện tối màu xanh navy với nút lớn xanh lá, xanh dương, đỏ và vàng.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bàn điều khiển của sát hạch viên — rõ, nhanh, bấm được khi xe đang chạy
+   IDEA: thiết bị chấm điểm gắn trên xe sát hạch, đọc GPS thật
+   PICTURE: chính bảng điều khiển — điểm số, tốc độ, km thật và các nút lỗi lớn
+   COLOUR and TYPE: navy đêm; xanh lá xuất phát, xanh dương hiệu lệnh, đỏ lỗi, tím đình chỉ, vàng kết thúc; Be Vietnam Pro
+   LAYOUT: máy tính bảng ngang 3 cột; điện thoại 1 cột với thanh trạng thái dính trên cùng */
+:root{--bg:#07142b;--bg2:#0b1d3d;--line:rgba(96,150,235,.28);--ink:#eaf1ff;--mut:#9fb4da;--blue:#1f78e6;--red:#c42a3f;--red2:#ff4d5e;--amber:#ffc21a;--purple:#a77bff;--ok:#36e06a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 70% -10%,#143064 0,transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg));background-attachment:fixed;color:var(--ink);font:15px/1.45 "Be Vietnam Pro",system-ui,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7cc0ff;outline-offset:2px}
+button:disabled{cursor:not-allowed}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.panel{background:linear-gradient(180deg,rgba(21,45,92,.85),rgba(12,30,64,.9));border:1px solid var(--line);border-radius:14px}
+kbd{font:600 11px/1 "Be Vietnam Pro",sans-serif;padding:3px 5px;border-radius:5px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#dbe7ff}
+body.nokbd kbd{display:none}
+@media (pointer:coarse),(max-width:700px){kbd{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:14px;padding:8px 16px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid var(--line);background:rgba(6,16,36,.85);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:clamp(17px,2vw,24px)}
+.logo{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#4aa3ff,#1758c2);display:grid;place-items:center;font-size:26px;box-shadow:0 0 0 3px rgba(74,163,255,.25);flex:none}
+.pill{display:flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid #3f86ff;border-radius:10px;color:#cfe2ff;font-size:14px;background:rgba(31,120,230,.12)}
+.nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.nav button{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;font-size:15px;min-height:44px}
+.nav button:hover{background:rgba(255,255,255,.07)}
+.nav svg{font-size:22px}
+.chipst{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;min-height:40px;white-space:nowrap}
+.chipst .dot{width:11px;height:11px;border-radius:50%;background:#6c7fa3;flex:none}
+.chipst.good .dot{background:#2fe065;box-shadow:0 0 8px #2fe065}.chipst.mid .dot{background:var(--amber)}.chipst.bad .dot{background:var(--red2)}
+@media(max-width:1560px){.pill{display:none}}
+@media(max-width:820px){.nav span{display:none}.brand .full{display:none}.top{flex-wrap:nowrap;gap:8px;padding-inline:10px}.nav{gap:0;flex-wrap:nowrap}.nav button{padding:8px}.logo{width:36px;height:36px;font-size:22px}.brand{font-size:16px;gap:8px}}
+@media(max-width:420px){.brand .short{display:none}}
+@media(min-width:821px){.brand .short{display:none}}
+</style>
+<header class="top">
+  <div class="brand"><div class="logo"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 10.5c3-1 5.5-1 8.5-1s5.5 0 8.5 1M12 14.5V21M9.6 13.3 5 18M14.4 13.3 19 18"/></svg></div><span class="full">Luyện sát hạch lái xe ô tô – Đường trường</span><span class="short">Sát hạch đường trường</span></div>
+  <div class="pill"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Ứng dụng luyện tập · Người hướng dẫn thao tác</div>
+  <nav class="nav">
+    <button class="chipst" id="gpsChip" title="GPS"><span class="dot"></span><span id="gpsTxt" style="display:inline!important">GPS: tắt</span></button>
+    <button id="btnFs" title="Toàn màn hình"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Toàn màn hình</span></button>
+    <button id="btnSettings" title="Cài đặt"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Cài đặt</span></button>
+    <button id="btnHistory" title="Lịch sử"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>Lịch sử</span></button>
+    <button id="btnGuide" title="Hướng dẫn"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg><span>Hướng dẫn</span></button>
+  </nav>
+</header>
+
+<style>
+.hud{display:none;position:sticky;top:0;z-index:40;background:rgba(6,16,36,.96);border-bottom:1px solid var(--line);padding:8px 12px;gap:8px;grid-template-columns:auto repeat(3,minmax(0,1fr));align-items:center;backdrop-filter:blur(6px)}
+.hud .hs{font-weight:800;font-size:34px;line-height:1;color:var(--ok);padding:4px 12px;border-radius:10px;border:2px solid #2fd463;background:#0b3320;min-width:84px;text-align:center}
+.hud .hs.warn{color:#ffb547;border-color:#ff9b2f;background:#3a2108}.hud .hs.bad{color:#ff6b78;border-color:#ff4d5e;background:#3c0d16}.hud .hs.susp{font-size:16px;color:#cdb6ff;border-color:var(--purple);background:#24174a;padding:10px}
+.hud div small{display:block;font-size:11px;color:var(--mut)}
+.hud div b{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hud div b i{font-style:normal;font-size:12px;color:var(--mut);font-weight:500}
+@media(max-width:1099px){.hud{display:grid}}
+.sugg{position:sticky;top:0;z-index:45;margin:0 auto;max-width:1700px;display:none}
+.sugg.on{display:block}
+.sg{margin:8px 14px 0;padding:12px 14px;border-radius:12px;background:#3d1420;border:2px solid #ff6b78;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.sg.p{background:#2a1a55;border-color:var(--purple)}
+.sg .t{flex:1 1 260px;font-size:16px}
+.sg .t b{display:block;font-size:17px}
+@media(max-width:1099px){.sugg{top:62px}.flash{top:auto;bottom:calc(90px + env(safe-area-inset-bottom))}}
+</style>
+<div class="hud" id="hud">
+  <div class="hs" id="hScore">100</div>
+  <div><small>Thời gian</small><b id="hTime">00:00</b></div>
+  <div><small>Tốc độ GPS</small><b id="hSpeed">— <i>km/h</i></b></div>
+  <div><small>Quãng đường</small><b id="hDist">0,00 <i>km</i></b></div>
+</div>
+<div class="sugg" id="sugg"></div>
+
+<style>
+.app{display:grid;gap:14px;padding:14px;max-width:1700px;margin:0 auto;grid-template-columns:minmax(300px,380px) minmax(0,1fr);grid-template-areas:"info cmd" "info qt" "log com" "log sus" "note ends"}
+.a-info{grid-area:info}.a-log{grid-area:log}.a-cmd{grid-area:cmd}.a-qt{grid-area:qt}.a-com{grid-area:com}.a-sus{grid-area:sus}.a-note{grid-area:note}.a-ends{grid-area:ends}
+@media(max-width:1099px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"cmd" "qt" "com" "sus" "ends" "info" "log" "note";padding:10px;gap:10px}}
+.sec{padding:14px 16px}
+.sec h2{margin:0 0 10px;font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sec h2 small{font-weight:500;font-size:15px;color:#cdd9f2}
+.who{background:rgba(5,14,32,.45);border-radius:10px;padding:10px 12px;display:grid;gap:8px;cursor:pointer;width:100%;text-align:left}
+.who:hover{background:rgba(5,14,32,.65)}
+.who .r{display:flex;align-items:center;gap:10px;color:#d6e2fa;flex-wrap:wrap}
+.who b{color:#fff}
+.who svg{font-size:20px;color:#c7d5f2}
+.score{margin-top:12px;border-radius:12px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:2px solid #2fd463;background:linear-gradient(180deg,#0f4a2a,#0b3320);transition:background .3s,border-color .3s;position:relative}
+.score.warn{border-color:#ff9b2f;background:linear-gradient(180deg,#5a3410,#3a2108)}
+.score.bad{border-color:#ff4d5e;background:linear-gradient(180deg,#5d1622,#3c0d16)}
+.score.susp{border-color:var(--purple);background:linear-gradient(180deg,#3a2670,#24174a)}
+.score .lbl{font-weight:700;font-size:17px}
+.score .num{font-weight:800;font-size:clamp(48px,6vw,72px);line-height:1;color:var(--ok)}
+.score>div:last-child{white-space:nowrap}
+.score.warn .num{color:#ffb547}.score.bad .num{color:#ff6b78}.score.susp .num{color:#cdb6ff;font-size:32px}
+.score .of{font-size:30px;font-weight:700;color:#e6eefc}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.float{position:absolute;right:20px;top:-6px;font-weight:800;font-size:28px;color:#ff5f6f;animation:flt 1s forwards;pointer-events:none}
+@keyframes flt{to{transform:translateY(-36px);opacity:0}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{display:flex;gap:8px;align-items:center;padding:10px 6px}
+.stat+.stat{border-left:1px solid var(--line)}
+.stat svg{font-size:26px;color:#cfdaf0}
+.stat small{display:block;font-size:13px;color:#c3d0ea}
+.stat b{font-size:22px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat b i{font-style:normal;font-size:14px;font-weight:500;color:#c3d0ea}
+.sub{display:block;font-size:12px;color:#8fc4ff;font-weight:600;white-space:nowrap}
+.status{margin-top:12px;display:flex;align-items:center;gap:10px}
+.st{flex:1;display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:rgba(5,14,32,.45);font-weight:700;font-size:17px;color:#a9c7ff}
+.st .dot{width:16px;height:16px;border-radius:50%;background:#6c7fa3;flex:none}
+.st.run{color:#7ef29b}.st.run .dot{background:#2fe065;animation:pulse 1.6s infinite}
+.st.end{color:#ffd45a}.st.end .dot{background:var(--amber)}
+.st.fail{color:#ff8b96}.st.fail .dot{background:var(--red2)}
+.st.pass{color:#7ef29b}.st.pass .dot{background:#2fe065}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(47,224,101,0)}0%{box-shadow:0 0 0 0 rgba(47,224,101,.6)}}
+.mini{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:44px}
+.mini:hover{background:rgba(255,255,255,.1)}
+.mini:disabled{opacity:.4}
+.gpsbox{margin-top:10px;font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gpsbox button{color:#5fb0ff;text-decoration:underline;padding:6px 0}
+</style>
+<main class="app">
+  <section class="panel sec a-info">
+    <h2>Thông tin bài thi</h2>
+    <button class="who" id="who" title="Bấm để sửa thông tin">
+      <span class="r"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Học viên: <b id="iName"></b></span>
+      <span class="r"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 10h4M14 14h4"/></svg>Hạng: <b id="iClass"></b>
+        <span style="margin-left:auto;display:flex;gap:8px;align-items:center"><svg class="i" viewBox="0 0 24 24"><path d="M5 17h14v-4l-2-5H7l-2 5z"/><path d="M5 13h14"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg>Xe: <b id="iCar"></b></span></span>
+    </button>
+    <div class="score" id="scoreBox"><div class="lbl" id="scoreLbl">Điểm hiện tại</div><div><span class="num" id="score">100</span> <span class="of" id="scoreOf">/ 100</span></div></div>
+    <div class="stats">
+      <div class="stat"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4M12 2v3"/></svg><div><small>Thời gian</small><b id="time">00:00</b></div></div>
+      <div class="stat"><svg class="i" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg><div><small>Tốc độ</small><b id="speed">— <i>km/h</i></b><span class="sub" id="vmax">Tối đa —</span></div></div>
+      <div class="stat"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><div><small>Quãng đường</small><b id="dist">0,00 <i>km</i></b><span class="sub" id="distM">0 m</span></div></div>
+    </div>
+    <div class="gpsbox" id="gpsBox"></div>
+    <div class="status"><div class="st" id="status"><span class="dot"></span><span id="statusTxt">Chờ xuất phát</span></div>
+      <button class="mini" id="btnNew" title="Bắt đầu bài thi mới"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Bài mới</button></div>
+  </section>
+
+<style>
+.logh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.logh button{color:#5fb0ff;font-size:15px;min-height:44px}
+.log{list-style:none;margin:0;padding:0 0 0 2px;max-height:340px;overflow-y:auto}
+.log li{display:grid;grid-template-columns:18px 54px minmax(0,1fr);align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(96,150,235,.14);position:relative;font-size:15px}
+.log li::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:rgba(96,150,235,.35)}
+.log li:first-child::before{top:50%}.log li:last-child::before{bottom:50%}
+.log .d{width:14px;height:14px;border-radius:50%;background:#3d8bff;border:2px solid #0d2048;position:relative;z-index:1;margin-left:2px}
+.log .err .d{background:var(--red2)}.log .susp .d{background:var(--purple)}.log .sys .d{background:#7c8db0}.log .sum .d{background:#2fe065}.log .end .d{background:var(--amber)}.log .gps .d{background:#2bd4c4}
+.log .t{color:#dbe6fb;font-variant-numeric:tabular-nums}
+.log .tx em{font-style:normal;color:#ff6b78;font-weight:600}
+.log .gps .tx{color:#9ff0e6}
+.log .sum .tx b{color:var(--ok)}
+.log .undone .tx{text-decoration:line-through;opacity:.5}
+.log .empty{display:block;color:var(--mut);padding:14px 0}
+.log .empty::before{display:none}
+.undo{margin-top:10px;width:100%;justify-content:center}
+</style>
+  <section class="panel sec a-log">
+    <div class="logh"><h2 style="margin:0">Nhật ký bài thi</h2><button id="btnLogDetail">Xem chi tiết ›</button></div>
+    <ul class="log" id="log"></ul>
+    <button class="mini undo" id="btnUndo" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Hoàn tác lỗi gần nhất <kbd>Ctrl+Z</kbd></button>
+  </section>
+
+<style>
+.cmdh{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.cmdh h2{margin:0}
+.cmdh>svg{font-size:30px;color:#4aa3ff}
+.replay{margin-left:auto;display:flex;gap:8px;align-items:center;padding:8px 16px;border:1.5px solid #3f86ff;border-radius:10px;font-size:15px;background:rgba(31,120,230,.1);min-height:44px}
+.replay:hover{background:rgba(31,120,230,.25)}
+.replay:disabled{opacity:.45}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.step{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(5,14,32,.45);border:1px solid var(--line);font-size:14px;color:var(--mut)}
+.step .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#22355e;font-weight:700;font-size:13px;flex:none}
+.step.cur{border-color:#4aa3ff;color:#fff;background:rgba(31,120,230,.2)}
+.step.cur .n{background:var(--blue)}
+.step.done{color:#bff5cf}.step.done .n{background:#1a9a45}
+.step em{font-style:normal;display:block;font-size:12px;color:#9ff0e6}
+.cmds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cmd{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:12px;text-align:left;min-height:84px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.25);transition:transform .08s,filter .15s,opacity .2s;position:relative}
+.cmd:not(:disabled):hover{filter:brightness(1.1)}
+.cmd:not(:disabled):active{transform:scale(.98)}
+.cmd:disabled{opacity:.38;filter:saturate(.4)}
+.cmd svg{font-size:40px;stroke-width:2.6}
+.cmd b{display:block;font-size:clamp(20px,2vw,27px);font-weight:700;line-height:1.15}
+.cmd span{font-size:15px;color:rgba(255,255,255,.88)}
+.cmd kbd{position:absolute;right:10px;top:10px}
+.go{background:linear-gradient(180deg,#2fd35b,#15a13d);border:1.5px solid #59f088}
+.up,.dn{background:linear-gradient(180deg,#2d8cf5,#1767d0);border:1.5px solid #5aa8ff}
+.subcmds{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.subcmds small{color:var(--mut);margin-right:4px}
+.chip{padding:9px 14px;border-radius:999px;border:1px solid rgba(90,168,255,.55);background:rgba(31,120,230,.14);font-size:14px;display:flex;gap:6px;align-items:center;min-height:44px}
+.chip:hover:not(:disabled){background:rgba(31,120,230,.3)}
+.chip:disabled{opacity:.38}
+.chk{margin-top:10px;padding:10px 14px;border-radius:10px;background:rgba(43,212,196,.1);border:1px solid rgba(43,212,196,.45);font-size:15px;display:none;gap:10px;align-items:center}
+.chk.on{display:flex}
+.chk .bar{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+.chk .bar i{display:block;height:100%;background:#2bd4c4;width:0}
+.flash{position:fixed;left:50%;top:90px;transform:translateX(-50%);z-index:60;padding:14px 30px;border-radius:14px;background:rgba(10,30,70,.96);border:2px solid #4aa3ff;font-size:clamp(20px,3vw,34px);font-weight:800;box-shadow:0 20px 50px rgba(0,0,0,.5);display:none;align-items:center;gap:14px;white-space:nowrap;pointer-events:none}
+.flash.on{display:flex;animation:pop .25s}
+.flash svg{font-size:34px;color:#4aa3ff}
+@keyframes pop{from{transform:translateX(-50%) scale(.85);opacity:0}}
+@media(max-width:700px){.cmds{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cmd.go{grid-column:1/-1}.cmd{padding:12px 14px;min-height:72px;gap:10px}.cmd svg{font-size:30px}.cmd span{display:none}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+  <section class="panel sec a-cmd">
+    <div class="cmdh"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><h2>Hiệu lệnh <small>(Phát âm thanh)</small></h2>
+      <button class="replay" id="btnReplay" disabled><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Phát lại hiệu lệnh <kbd>L</kbd></button></div>
+    <div class="steps" id="steps"></div>
+    <div class="cmds">
+      <button class="cmd go" id="cGo"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg><div><b id="goTitle">Xuất phát</b><span id="goSub">Bắt đầu bài sát hạch</span></div><kbd>S</kbd></button>
+      <button class="cmd up" id="cUp"><svg class="i" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg><div><b>Tăng số</b><span>Trong 100 m: lên 1 số, +5 km/h</span></div><kbd>↑</kbd></button>
+      <button class="cmd dn" id="cDn"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></svg><div><b>Giảm số</b><span>Trong 100 m: xuống 1 số, −5 km/h</span></div><kbd>↓</kbd></button>
+    </div>
+    <div class="chk" id="chk"><svg class="i" viewBox="0 0 24 24" style="font-size:22px;color:#2bd4c4"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg><span id="chkTxt"></span><div class="bar"><i id="chkBar"></i></div></div>
+    <div class="subcmds" id="subcmds"><small>Chỉ dẫn lộ trình (không chấm điểm):</small></div>
+  </section>
+  <div class="flash" id="flash"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span id="flashTxt"></span></div>
+
+<style>
+.qt{background:linear-gradient(180deg,rgba(90,20,36,.75),rgba(58,14,28,.85));border-color:rgba(255,90,110,.45)}
+.qth{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.qth h2{margin:0}
+.qth .ic{width:40px;height:40px;border-radius:50%;background:#d9263c;display:grid;place-items:center;font-size:24px;flex:none}
+.tag{padding:5px 14px;border-radius:999px;background:#ffc2c8;color:#7a0f1d;font-weight:600;font-size:15px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vio{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 12px;padding:12px 14px;border-radius:10px;border:1.5px solid rgba(255,110,125,.55);background:linear-gradient(180deg,rgba(140,30,50,.55),rgba(95,18,34,.6));text-align:left;position:relative;min-height:90px;transition:transform .08s,background .15s}
+.vio:hover:not(:disabled){background:linear-gradient(180deg,rgba(170,38,60,.7),rgba(120,22,40,.75))}
+.vio:active:not(:disabled){transform:scale(.97)}
+.vio:disabled{opacity:.45}
+.vio>svg{font-size:44px;grid-row:span 2;stroke-width:1.8}
+.vio .n{font-size:16px;font-weight:600;line-height:1.2}
+.pts{justify-self:start;padding:4px 12px;border-radius:7px;background:#e8283f;font-weight:700;font-size:16px;white-space:nowrap}
+.cnt{position:absolute;top:6px;right:6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#fff;color:#b0182c;font-weight:800;font-size:13px;display:none;place-items:center}
+.cnt.on{display:grid}
+.vio kbd,.com kbd{position:absolute;left:6px;top:6px}
+.hit{animation:hit .35s}
+@keyframes hit{50%{box-shadow:0 0 0 6px rgba(255,80,100,.45)}}
+@media(max-width:1350px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.vio{grid-template-columns:minmax(0,1fr);text-align:left;min-height:84px;padding:10px}.vio>svg{display:none}}
+</style>
+  <section class="panel sec qt a-qt">
+    <div class="qth"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 20h20z" fill="#fff" stroke="#fff"/><path d="M12 10v4M12 17h.01" stroke="#d9263c" stroke-width="2.6"/></svg></div><h2>QT – Vi phạm quy tắc giao thông</h2><span class="tag">−10 điểm/lần</span></div>
+    <div class="grid4" id="qtGrid"></div>
+  </section>
+
+<style>
+.comh{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.comh>svg{font-size:32px;color:#4aa3ff}
+.comh h2{margin:0}
+.comh .ph{margin-left:auto;font-size:14px;color:#9ff0e6}
+.grid6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.com{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;padding:12px 6px 10px;border-radius:10px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(32,62,120,.7),rgba(18,40,84,.8));text-align:center;position:relative;min-height:148px;transition:transform .08s,opacity .2s}
+.com:hover:not(:disabled){background:linear-gradient(180deg,rgba(42,78,148,.85),rgba(24,52,104,.9))}
+.com:active:not(:disabled){transform:scale(.97)}
+.com:disabled{opacity:.4}
+.com.rel{border:2px solid #4aa3ff;box-shadow:0 0 0 3px rgba(74,163,255,.18)}
+.com.dim{opacity:.62}
+.com>svg{font-size:32px}
+.com .n{font-size:13.5px;line-height:1.25}
+.com .pts{justify-self:auto;font-size:15px;padding:4px 12px}
+.com .ph{font-size:11px;color:var(--mut)}
+.g3{margin-top:10px;width:100%;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:10px;border:1.5px dashed rgba(255,110,125,.6);background:rgba(140,30,50,.25);text-align:left;min-height:60px}
+.g3:disabled{opacity:.4}
+.g3 b{font-size:16px}
+.g3 .r{margin-left:auto;font-weight:800;white-space:nowrap;padding:6px 12px;border-radius:8px;background:#e8283f}
+.g3.on{border-style:solid;background:rgba(200,30,55,.45);animation:blink 1s infinite}
+.g3 .hintv{display:block;font-size:13px;color:#ffd0d5}
+@keyframes blink{50%{background:rgba(200,30,55,.25)}}
+@media(max-width:1350px) and (min-width:1100px){.grid6{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){.grid6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.grid6{grid-template-columns:repeat(2,minmax(0,1fr))}.com{min-height:132px}}
+</style>
+  <section class="panel sec a-com">
+    <div class="comh"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 20h20z" fill="currentColor"/><path d="M12 10v4M12 17h.01" stroke="#fff" stroke-width="2.4"/></svg><h2>Lỗi thao tác – Trừ 5 điểm/lần</h2><span class="ph" id="phaseHint"></span></div>
+    <div class="grid6" id="comGrid"></div>
+    <button class="g3" id="g3"><svg class="i" viewBox="0 0 24 24" style="font-size:30px"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span><b id="g3T">Dùng số ≥ 3 khi tốc độ dưới 20 km/h</b><span class="hintv" id="g3H">Bấm để bắt đầu đếm · bấm lần nữa để dừng</span></span><span class="r" id="g3R">−2 điểm / 3 giây</span></button>
+  </section>
+
+<style>
+.sus{background:linear-gradient(180deg,rgba(60,35,120,.75),rgba(36,22,80,.85));border-color:rgba(167,123,255,.6)}
+.sush{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.sush svg{font-size:32px;color:#ff5a8a}
+.sush h2{margin:0}
+.susl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sbtn{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:10px 12px;border-radius:10px;font-size:16px;border:1px solid rgba(167,123,255,.25);min-height:52px}
+.sbtn:hover:not(:disabled){background:rgba(167,123,255,.18);border-color:rgba(167,123,255,.6)}
+.sbtn:disabled{opacity:.45}
+.sbtn .d{width:14px;height:14px;border-radius:50%;background:var(--purple);margin-top:5px;flex:none}
+@media(max-width:700px){.susl{grid-template-columns:minmax(0,1fr)}}
+</style>
+  <section class="panel sec sus a-sus">
+    <div class="sush"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></svg><h2>Đình chỉ sát hạch <small>(Không tính điểm – Không đạt)</small></h2></div>
+    <div class="susl" id="susList"></div>
+  </section>
+
+<style>
+.note{display:flex;gap:16px;align-items:center;padding:14px 20px}
+.note .ic{width:50px;height:50px;border-radius:50%;background:#1f5fd0;display:grid;place-items:center;font-size:28px;flex:none;border:3px solid rgba(255,255,255,.15)}
+.note b.h{color:#4aa3ff;font-size:18px}
+.note ul{margin:4px 0 0;padding-left:20px;font-size:15px}
+.note mark{background:none;color:var(--amber);font-weight:700}
+.ends{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px}
+.endb{display:flex;align-items:center;justify-content:center;gap:16px;border-radius:12px;padding:12px 18px;min-height:88px;text-align:center;transition:filter .15s,opacity .2s;position:relative}
+.endb b{display:block;font-size:clamp(20px,2.2vw,30px);font-weight:800;line-height:1.1}
+.endb span{font-size:14px}
+.endb svg{font-size:44px}
+.fin{background:linear-gradient(180deg,#ffd23a,#f5b000);color:#1a1200;border:1.5px solid #ffe27a}
+.fin span{color:#3a2a00}
+.lock{background:linear-gradient(180deg,#d83a4c,#a91f31);border:1.5px solid #ff8592}
+.endb:disabled{opacity:.45;filter:saturate(.5)}
+.endb:not(:disabled):hover{filter:brightness(1.07)}
+.endb kbd{position:absolute;right:10px;top:10px}
+@media(max-width:600px){.ends{grid-template-columns:minmax(0,1fr)}.endb{min-height:72px}.endb svg{font-size:34px}}
+</style>
+  <section class="panel note a-note"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 11v6M12 7h.01"/></svg></div>
+    <div><b class="h">Lưu ý:</b><ul><li>Vẫn chấm điểm <mark>sau hiệu lệnh kết thúc</mark> (xi nhan phải, về số N/P, phanh tay).</li><li>Điểm đạt: ≥ <span id="passTxt">80</span> điểm. Km và tốc độ đo bằng GPS của thiết bị.</li></ul></div></section>
+  <section class="panel ends a-ends">
+    <button class="endb fin" id="btnEnd" disabled><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h13l-2 4 2 4H5" fill="currentColor"/></svg><div><b>Hiệu lệnh kết thúc</b><span>Xi nhan phải, dừng sát lề, về N/P, kéo phanh tay</span></div><kbd>K</kbd></button>
+    <button class="endb lock" id="btnLock" disabled><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><div><b>Chốt kết quả</b><span>(Khóa điểm, công bố Đạt / Không đạt)</span></div></button>
+  </section>
+</main>
+
+<style>
+.mask{position:fixed;inset:0;background:rgba(2,8,20,.72);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.mask.on{display:flex}
+.dlg{width:min(760px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;background:#0f2247;border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.dlg>header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0f2247;z-index:1}
+.dlg>header h3{margin:0;font-size:20px}
+.dlg .bd{padding:18px 20px}
+.dlg .ft{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--line)}
+.xbtn{font-size:26px;width:44px;height:44px;border-radius:10px}
+.xbtn:hover{background:rgba(255,255,255,.08)}
+.btn{padding:11px 18px;border-radius:10px;font-weight:600;min-height:44px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.pri{background:var(--blue);border-color:#5aa8ff}
+.btn.dan{background:var(--red);border-color:#ff8592}
+.btn.vio2{background:#6b45d6;border-color:#a77bff}
+.fld{display:grid;gap:6px;margin-bottom:14px}
+.fld label{font-size:14px;color:#c6d4ee;font-weight:600}
+.fld input,.fld select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0a1a38;color:var(--ink);min-height:44px}
+.fld2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(96,150,235,.14);font-size:15px}
+.tg small{display:block;color:var(--mut);font-size:13px}
+.tg input{width:24px;height:24px;accent-color:#3d8bff;flex:none}
+.hint{font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid rgba(96,150,235,.18);text-align:left}
+th{color:#b7c8e8;font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{padding:3px 10px;border-radius:999px;font-weight:700;font-size:13px;white-space:nowrap}
+.badge.ok{background:rgba(47,224,101,.18);color:#6ff196}.badge.no{background:rgba(255,77,94,.2);color:#ff8b96}
+.res{text-align:center;padding:10px 0 16px}
+.res .big{font-size:clamp(44px,8vw,72px);font-weight:800;line-height:1}
+.res .big.ok{color:var(--ok)}.res .big.no{color:#ff5f6f}
+.res .sc{font-size:22px;margin-top:8px}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.kv div{background:rgba(255,255,255,.05);border-radius:10px;padding:10px;text-align:center}
+.kv small{display:block;color:var(--mut)}
+.kv b{font-size:18px;white-space:nowrap}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1a3366;border:1px solid #4aa3ff;padding:12px 20px;border-radius:12px;z-index:200;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:90vw;font-size:15px}
+.toast.on{display:block;animation:pop2 .2s}
+@keyframes pop2{from{opacity:0;transform:translate(-50%,10px)}}
+.gl h4{margin:16px 0 6px;color:#7cc0ff}
+.gl ul{margin:0;padding-left:20px}
+.gl li{margin:4px 0}
+@media(max-width:600px){.fld2{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}}
+</style>
+<div class="mask" id="mask"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle"><header><h3 id="dTitle"></h3><button class="xbtn" id="dClose" aria-label="Đóng">×</button></header><div class="bd" id="dBody"></div><div class="ft" id="dFoot"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=d=>`<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
+
+/* ===== Danh mục lỗi (theo quy trình sát hạch lái xe trên đường hiện hành) ===== */
+const QT=[
+ {id:'qt1',n:'Dừng đỗ cách lề > 25 cm',ic:P('<path d="M3 17h11v-4l-2-4H5l-2 4z"/><path d="M3 13h11"/><circle cx="6" cy="17" r="1.5"/><circle cx="11" cy="17" r="1.5"/><path d="M19 5v15M16 20h6"/>')},
+ {id:'qt2',n:'Vượt đèn đỏ',ic:P('<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/>')},
+ {id:'qt3',n:'Đi sai làn đường',ic:P('<path d="M8 3 4 21M16 3l4 18M12 4v3M12 10v3M12 16v4"/>')},
+ {id:'qt4',n:'Vượt xe sai quy định',ic:P('<path d="M2 18h9v-3l-1.5-3h-6L2 15z"/><circle cx="4.5" cy="18" r="1.2"/><circle cx="8.5" cy="18" r="1.2"/><path d="M12 12h10V9l-1.5-3h-7L12 9z"/><circle cx="14.5" cy="12" r="1.2"/><circle cx="19.5" cy="12" r="1.2"/>')},
+ {id:'qt5',n:'Dừng đỗ sai nơi quy định',ic:P('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>')},
+ {id:'qt6',n:'Không nhường đường theo quy định',ic:P('<path d="M3 5h18L12 21z"/>')},
+ {id:'qt7',n:'Vi phạm biển báo, vạch kẻ đường',ic:P('<circle cx="12" cy="12" r="9"/><path d="M7 12h10" stroke-width="3"/>')},
+ {id:'qt8',n:'Vi phạm quy tắc khác',ic:P('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>')}
+].map(x=>({...x,pts:10,grp:'QT'}));
+/* ph: bài liên quan — xp xuất phát, up tăng số, dn giảm số, kt kết thúc, all mọi bài */
+const COM=[
+ {id:'c_seat',ph:'xp',n:'Không thắt dây an toàn',ic:P('<circle cx="12" cy="5" r="2.5"/><path d="M7 21v-8a5 5 0 0 1 10 0v8M8 9l9 11"/>')},
+ {id:'c_lsig',ph:'xp',n:'Không bật xi nhan trái khi xuất phát',ic:P('<path d="M3 12l6-6v4h8v4H9v4z"/>')},
+ {id:'c_hb1',ph:'xp',n:'Không nhả hết phanh tay khi khởi hành',ic:P('<circle cx="12" cy="12" r="6"/><path d="M10 15V9h2.5a1.8 1.8 0 0 1 0 3.6H10"/><path d="M4.5 6.5a9 9 0 0 0 0 11M19.5 6.5a9 9 0 0 1 0 11"/>')},
+ {id:'c_13',ph:'xp',n:'Không tăng từ số 1 lên số 3 trong 15 m',ic:P('<path d="M6 4v16M12 4v8h6V4M18 12v8"/>')},
+ {id:'c_up',ph:'up',n:'Không tăng số, tăng tốc trong 100 m',ic:P('<path d="M12 20V6M6 12l6-6 6 6"/><path d="M4 3h16"/>')},
+ {id:'c_dn',ph:'dn',n:'Không giảm số, giảm tốc trong 100 m',ic:P('<path d="M12 4v14M6 12l6 6 6-6"/><path d="M4 21h16"/>')},
+ {id:'c_rsig',ph:'kt',n:'Không bật xi nhan phải khi kết thúc',ic:P('<path d="M21 12l-6-6v4H7v4h8v4z"/>')},
+ {id:'c_np',ph:'kt',n:'Không về số N (số sàn) / P (số tự động)',ic:P('<path d="M6 4v8M12 4v16M18 4v8M6 12h12"/><circle cx="6" cy="4" r="1.4"/><circle cx="12" cy="4" r="1.4"/><circle cx="18" cy="4" r="1.4"/>')},
+ {id:'c_hb2',ph:'kt',n:'Không kéo phanh tay khi kết thúc',ic:P('<circle cx="12" cy="12" r="6"/><path d="M10 15V9h2.5a1.8 1.8 0 0 1 0 3.6H10"/><path d="M4.5 6.5a9 9 0 0 0 0 11M19.5 6.5a9 9 0 0 1 0 11"/>')},
+ {id:'c_jerk',ph:'all',n:'Xe rung giật mạnh',ic:P('<path d="M3 8c2-2 3 2 5 0s3 2 5 0 3 2 5 0 2 1 3 0M3 13c2-2 3 2 5 0s3 2 5 0 3 2 5 0 2 1 3 0M3 18c2-2 3 2 5 0s3 2 5 0 3 2 5 0 2 1 3 0"/>')},
+ {id:'c_stall',ph:'all',n:'Xe chết máy',ic:P('<path d="M4 10h3l2-2h5l2 2h2v3h2v-2h1v6h-1v-2h-2v3h-3l-2 2H8l-2-2H4z"/>')},
+ {id:'c_rpm',ph:'all',n:'Tốc độ động cơ quá 4000 vòng/phút',ic:P('<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l5-6"/><path d="M7 11l1 1M12 8v1.5M17 11l-1 1"/>')}
+].map(x=>({...x,pts:5,grp:'TT'}));
+const SUS=[
+ {id:'HL',n:'Không thực hiện đúng hiệu lệnh của sát hạch viên.'},
+ {id:'TN',n:'Xử lý tình huống không hợp lý gây tai nạn.'},
+ {id:'CL',n:'Choạng lái quá làn đường quy định khi tăng hoặc giảm số.'},
+ {id:'XP',n:'Quá 30 giây kể từ hiệu lệnh xuất phát chưa đi qua vị trí xuất phát.'}
+];
+const PHN={xp:'Xuất phát',up:'Tăng số',dn:'Giảm số',kt:'Kết thúc',all:'Mọi bài'};
+const ALL={};[...QT,...COM].forEach(x=>ALL[x.id]=x);
+const SUBCMD=[{id:'left',n:'Rẽ trái',k:'←'},{id:'right',n:'Rẽ phải',k:'→'},{id:'straight',n:'Đi thẳng'},{id:'uturn',n:'Quay đầu xe'}];
+
+/* ===== Lưu trữ ===== */
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DEF={name:'Lê Quý Đức Mạnh',cls:'B',trans:'manual',pass:80,voice:true,rate:1,voiceURI:'',beep:true,kbd:true,confirmSus:true,gpsCheck:true,autoGps:false,wake:true};
+let cfg={...DEF,...store.get('sh_cfg',{})};
+let hist=store.get('sh_hist',[]);
+const fresh=()=>({v:2,status:'idle',phase:'',start:0,lockAt:0,dist:0,vmax:0,vsum:0,vn:0,events:[],lastCmd:null,result:null,pend:null,xp:null,g3:null,done:{}});
+let S=store.get('sh_cur',null);
+if(!S||S.v!==2)S=fresh();
+const save=()=>store.set('sh_cur',S);
+
+/* ===== Tiện ích ===== */
+const now=()=>Date.now();
+const elapsed=()=>S.start?Math.max(0,((S.lockAt||now())-S.start)/1000):0;
+const fmt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=s%60;return (h?h+':':'')+(m<10?'0':'')+m+':'+(x<10?'0':'')+x};
+const vn=(n,d=1)=>Number(n).toFixed(d).replace('.',',');
+const errs=()=>S.events.filter(e=>e.type==='err'&&!e.undone);
+const suspended=()=>S.events.find(e=>e.type==='susp'&&!e.undone);
+const score=()=>Math.max(0,100-errs().reduce((a,e)=>a+e.pts,0));
+const count=id=>errs().filter(e=>e.code===id).length;
+const active=()=>S.status==='running'||S.status==='ending';
+function toast(t,ms=2400){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),ms)}
+function addEv(e){S.events.push({t:elapsed(),...e});save();render()}
+
+/* ===== Âm thanh ===== */
+let actx=null;
+function beep(freq=880,dur=.12,times=1,type='sine'){if(!cfg.beep)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();for(let i=0;i<times;i++){const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=freq;const t0=actx.currentTime+i*(dur+.07);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.3,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+dur+.02)}}catch(e){}}
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){voices=[]}}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+const viVoices=()=>voices.filter(v=>/^vi/i.test(v.lang));
+function speak(t){if(!cfg.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';u.rate=cfg.rate;u.volume=1;const v=voices.find(v=>v.voiceURI===cfg.voiceURI)||viVoices()[0];if(v)u.voice=v;setTimeout(()=>speechSynthesis.speak(u),cfg.beep?280:0)}catch(e){}}
+function flash(t){$('flashTxt').textContent=t;const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>f.classList.remove('on'),2200)}
+function announce(t){beep(1046,.14,2);speak(t);flash('Hiệu lệnh: '+t)}
+
+/* ===== Giữ màn hình sáng & toàn màn hình ===== */
+let wl=null;
+async function keepAwake(){if(!cfg.wake||wl)return;try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+function releaseAwake(){try{wl&&wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&active())keepAwake()});
+$('btnFs').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)}catch(e){toast('Trình duyệt không hỗ trợ toàn màn hình. Trên iPhone hãy "Thêm vào MH chính".')}};
+
+/* ===== GPS ===== */
+const gps={watch:null,last:null,ts:0,acc:null,v:null,err:'',fixes:0};
+const R=6371000,rad=x=>x*Math.PI/180;
+function hav(a,b){const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const fresh5=()=>gps.ts&&now()-gps.ts<6000;
+const gpsSpeed=()=>fresh5()&&gps.v!==null?gps.v:null;
+function gpsStart(){
+  if(gps.watch!==null)return;
+  if(!('geolocation' in navigator)){gps.err='Thiết bị/trình duyệt không hỗ trợ định vị.';render();return}
+  if(!window.isSecureContext){gps.err='GPS chỉ chạy khi mở trang qua https://.';render();return}
+  try{gps.watch=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000});gps.err='';render()}
+  catch(e){gps.err='Không bật được định vị: '+e.message;render()}
+}
+function onErr(e){
+  if(e.code===1){gps.err='Chưa được cấp quyền vị trí. Hãy cho phép "Vị trí chính xác" cho trang này trong trình duyệt.';try{navigator.geolocation.clearWatch(gps.watch)}catch(x){}gps.watch=null}
+  else if(e.code===2)gps.err='Chưa bắt được tín hiệu GPS. Đặt máy gần kính lái.';
+  else gps.err='Đang chờ tín hiệu GPS…';
+  renderGps();
+}
+function onPos(p){
+  const c=p.coords,t=p.timestamp||now();
+  gps.ts=now();gps.acc=c.accuracy;gps.err='';gps.fixes++;
+  const pt={lat:c.latitude,lon:c.longitude,t};
+  let v=(c.speed!==null&&c.speed!==undefined&&!isNaN(c.speed)&&c.speed>=0)?c.speed*3.6:null;
+  const counting=active();
+  if(gps.last){
+    const d=hav(gps.last,pt),dt=Math.max(.001,(t-gps.last.t)/1000),vi=d/dt*3.6;
+    if(v===null&&dt<10)v=vi;
+    const good=c.accuracy<=35&&vi<180;
+    const moving=v!==null?v>2.5:vi>2.5;
+    if(!counting){gps.last=pt}
+    else if(good&&moving&&d>=2){S.dist+=d/1000;gps.last=pt}
+    else if(good&&!moving&&dt>15){gps.last=pt}
+  }else gps.last=pt;
+  if(v!==null){v=v<2?0:v;gps.v=gps.v===null?v:gps.v*.35+v*.65;if(gps.v<1)gps.v=0}
+  if(counting&&gps.v!==null){S.vmax=Math.max(S.vmax||0,gps.v);if(gps.v>2){S.vsum+=gps.v;S.vn++}}
+  checks();renderLive();
+}
+$('gpsChip').onclick=()=>{if(gps.watch===null){gpsStart();toast('Đang bật GPS…')}else gpsInfo()};
+function gpsInfo(){openDlg('Trạng thái GPS',`<p style="font-size:16px;margin-top:0">${esc(gpsLabel().long)}</p>
+  <div class="kv"><div><small>Độ chính xác</small><b>${gps.acc!=null?'±'+Math.round(gps.acc)+' m':'—'}</b></div><div><small>Tốc độ</small><b>${gpsSpeed()!==null?Math.round(gpsSpeed())+' km/h':'—'}</b></div><div><small>Số lần định vị</small><b>${gps.fixes}</b></div><div><small>Quãng đường</small><b>${vn(S.dist,2)} km</b></div></div>
+  <p class="hint">Km chỉ được cộng khi bài thi đang diễn ra (từ Xuất phát đến Chốt kết quả). Các điểm có sai số trên 35 m hoặc nhảy bất thường bị loại bỏ để không cộng sai khi xe đứng yên.</p>`,[{t:'Đóng',c:'pri',f:closeDlg}])}
+function gpsLabel(){
+  if(gps.err)return{c:'bad',s:'GPS: lỗi',long:gps.err};
+  if(gps.watch===null)return{c:'',s:'GPS: tắt',long:'GPS chưa bật. Bấm để bật.'};
+  if(!fresh5())return{c:'mid',s:'GPS: đang tìm',long:'Đang chờ tín hiệu GPS…'};
+  const a=gps.acc;return a<=12?{c:'good',s:'GPS ±'+Math.round(a)+' m',long:'Tín hiệu tốt (sai số ±'+Math.round(a)+' m).'}:a<=35?{c:'mid',s:'GPS ±'+Math.round(a)+' m',long:'Tín hiệu trung bình (±'+Math.round(a)+' m).'}:{c:'bad',s:'GPS yếu ±'+Math.round(a)+' m',long:'Tín hiệu yếu (±'+Math.round(a)+' m) — km tạm không được cộng.'};
+}
+
+/* ===== Kiểm tra tự động bằng GPS ===== */
+let suggQ=[];
+function suggest(s){if(cfg.autoGps){if(s.kind==='err')penalize(s.code,null,s.why);else doSuspend(s.code,s.why);return}suggQ.push(s);renderSugg();beep(520,.18,2,'triangle')}
+function renderSugg(){
+  const box=$('sugg'),s=suggQ[0];
+  if(!s||!active()){box.classList.remove('on');box.innerHTML='';suggQ=active()?suggQ:[];return}
+  const isS=s.kind==='susp',name=isS?('Đình chỉ '+s.code):ALL[s.code].n;
+  box.innerHTML=`<div class="sg ${isS?'p':''}"><div class="t"><b>GPS phát hiện: ${esc(name)}${isS?'':' (−'+ALL[s.code].pts+')'}</b>${esc(s.why)}</div><button class="btn ${isS?'vio2':'dan'}" id="sgY">${isS?'Đình chỉ':'Trừ điểm'}</button><button class="btn" id="sgN">Bỏ qua</button></div>`;
+  $('sgY').onclick=()=>{suggQ.shift();if(isS)doSuspend(s.code,s.why);else penalize(s.code,null,s.why);renderSugg()};
+  $('sgN').onclick=()=>{suggQ.shift();addEv({type:'gps',text:'Bỏ qua gợi ý GPS: '+name});renderSugg()};
+  box.classList.add('on');
+}
+function checks(){
+  if(!active()||suspended())return;
+  const v=gpsSpeed();
+  if(S.pend&&v!==null){
+    const p=S.pend,dd=S.dist*1000-p.d0;
+    if(p.k==='up'){p.best=Math.max(p.best,v);if(p.best>=p.v0+5){addEv({type:'gps',text:`✓ Tăng tốc đạt: ${Math.round(p.v0)} → ${Math.round(p.best)} km/h sau ${Math.round(dd)} m`});S.pend=null}}
+    else{p.best=Math.min(p.best,v);if(p.best<=p.v0-5){addEv({type:'gps',text:`✓ Giảm tốc đạt: ${Math.round(p.v0)} → ${Math.round(p.best)} km/h sau ${Math.round(dd)} m`});S.pend=null}}
+    if(S.pend&&dd>=100){
+      suggest({kind:'err',code:p.k==='up'?'c_up':'c_dn',why:`Sau 100 m tốc độ chỉ ${Math.round(p.v0)} → ${Math.round(p.best)} km/h (yêu cầu ${p.k==='up'?'tăng':'giảm'} ít nhất 5 km/h).`});
+      S.pend=null;save();render();
+    }
+  }
+  if(S.xp){
+    if(S.dist*1000-S.xp.d0>=5||(v!==null&&v>=6)){S.xp=null;save()}
+    else if(now()-S.xp.t0>30000){if(fresh5())suggest({kind:'susp',code:'XP',why:'Đã quá 30 giây sau hiệu lệnh xuất phát mà GPS chưa ghi nhận xe di chuyển.'});S.xp=null;save()}
+  }
+  if(S.g3&&v!==null&&v>=20){g3Stop('tốc độ đã ≥ 20 km/h');}
+}
+
+/* ===== Hiệu lệnh ===== */
+function command(kind){
+  if(S.status==='done'){toast('Bài thi đã chốt. Bấm "Bài mới" để thi tiếp.');return}
+  if(kind==='go'){
+    if(S.status!=='idle'){toast('Bài thi đã xuất phát.');return}
+    gpsStart();keepAwake();
+    S.status='running';S.start=now();S.phase='xp';S.done.xp=true;S.lastCmd='Xuất phát';S.dist=0;S.vmax=0;gps.last=null;
+    S.xp={t0:now(),d0:0};
+    addEv({type:'sys',text:'Bắt đầu bài thi'});announce('Xuất phát');return}
+  if(S.status!=='running'){toast(S.status==='idle'?'Bấm "Xuất phát" trước.':'Đã phát hiệu lệnh kết thúc.');return}
+  let text;
+  if(kind==='up'||kind==='down'){
+    text=kind==='up'?'Tăng số':'Giảm số';S.phase=kind==='up'?'up':'dn';S.done[S.phase]=true;
+    const v=gpsSpeed();S.pend=null;
+    if(cfg.gpsCheck&&v!==null)S.pend={k:S.phase,v0:v,best:v,d0:S.dist*1000};
+    else if(cfg.gpsCheck)toast('Chưa có tốc độ GPS — không tự kiểm tra được bài '+text.toLowerCase()+'.');
+  }else{const c=SUBCMD.find(x=>x.id===kind);if(!c)return;text=c.n}
+  S.lastCmd=text;addEv({type:'cmd',text:'Hiệu lệnh: '+text+(S.pend&&(kind==='up'||kind==='down')?` (đang ${Math.round(S.pend.v0)} km/h)`:'')});announce(text);
+}
+function endCmd(){
+  if(S.status!=='running')return;
+  g3Stop();S.pend=null;S.xp=null;
+  S.status='ending';S.phase='kt';S.done.kt=true;S.lastCmd='Kết thúc';
+  addEv({type:'end',text:'Hiệu lệnh: Kết thúc'});announce('Kết thúc');
+}
+function replay(){if(S.lastCmd&&active())announce(S.lastCmd)}
+
+/* ===== Lỗi, đếm thời gian, đình chỉ ===== */
+function hitFx(pts,el){
+  const box=$('scoreBox');box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');
+  const f=document.createElement('div');f.className='float';f.textContent='−'+pts;box.appendChild(f);setTimeout(()=>f.remove(),1000);
+  if(el){el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit')}
+}
+function penalize(id,el,why){
+  if(!active()){toast(S.status==='idle'?'Bấm "Xuất phát" để bắt đầu chấm điểm.':'Bài thi đã chốt.');return}
+  if(suspended()){toast('Bài thi đã bị đình chỉ.');return}
+  const v=ALL[id],before=score();
+  addEv({type:'err',code:id,grp:v.grp,pts:v.pts,text:'Ghi nhận lỗi: '+v.n+(why?' — GPS':''),why:why||''});
+  beep(330,.22,1,'square');hitFx(v.pts,el);
+  if(score()<cfg.pass&&before>=cfg.pass)toast('Điểm đã xuống dưới mức đạt ('+cfg.pass+').',3000);
+}
+function g3Toggle(){
+  if(S.g3){g3Stop();return}
+  if(!active()||suspended()){toast(S.status==='idle'?'Bấm "Xuất phát" trước.':'Không thể ghi lỗi lúc này.');return}
+  const v=gpsSpeed();if(v!==null&&v>=20){toast('GPS đang báo '+Math.round(v)+' km/h (≥ 20) — lỗi này chỉ tính khi dưới 20 km/h.');return}
+  S.g3={id:'g3_'+now(),start:now()};
+  addEv({type:'err',code:'g3',gid:S.g3.id,grp:'TG',pts:0,text:'Dùng số ≥ 3 khi dưới 20 km/h'});beep(330,.15,1,'square');
+}
+function g3Tick(){
+  if(!S.g3)return;const e=S.events.find(x=>x.gid===S.g3.id);if(!e){S.g3=null;return}
+  const secs=(now()-S.g3.start)/1000,pts=2*Math.floor(secs/3);
+  if(pts!==e.pts){e.pts=pts;save();render();hitFx(2);beep(300,.1,1,'square')}
+  $('g3H').textContent='Đang đếm '+Math.floor(secs)+' giây · bấm để dừng';$('g3R').textContent='−'+pts+' điểm';
+}
+function g3Stop(reason){
+  if(!S.g3)return;const e=S.events.find(x=>x.gid===S.g3.id);const secs=Math.floor((now()-S.g3.start)/1000);S.g3=null;
+  if(e){if(e.pts===0){S.events.splice(S.events.indexOf(e),1)}else e.text+=` (${secs} giây)`}
+  if(reason)toast('Dừng đếm: '+reason);save();render();
+}
+function doSuspend(id,why){
+  if(!active()||suspended())return;g3Stop();
+  const s=SUS.find(x=>x.id===id);
+  addEv({type:'susp',code:id,text:'Đình chỉ: '+id+' – '+s.n+(why?' (GPS)':'')});
+  beep(220,.4,2,'sawtooth');speak('Đình chỉ sát hạch');
+  S.pend=null;S.xp=null;S.status='ending';S.phase='kt';save();render();
+}
+function suspend(id){
+  if(!active()){toast(S.status==='idle'?'Bấm "Xuất phát" trước.':'Bài thi đã chốt.');return}
+  if(suspended())return;
+  const s=SUS.find(x=>x.id===id);
+  if(!cfg.confirmSus){doSuspend(id);return}
+  openDlg('Đình chỉ sát hạch?',`<p style="font-size:17px;margin:0 0 8px"><b>${esc(id)}</b> – ${esc(s.n)}</p><p class="hint" style="font-size:15px">Bài thi bị đình chỉ, không tính điểm, kết quả <b style="color:#ff8b96">Không đạt</b>. Có thể hoàn tác trước khi chốt.</p>`,
+    [{t:'Hủy',f:closeDlg},{t:'Xác nhận đình chỉ',c:'vio2',f:()=>{closeDlg();doSuspend(id)}}]);
+}
+function undo(){
+  if(!active())return;
+  if(S.g3){const ge=S.events.find(x=>x.gid===S.g3.id);const gp=ge?ge.pts:0;g3Stop();if(!gp){toast('Đã hủy đếm.');return}}
+  const e=[...S.events].reverse().find(e=>(e.type==='err'||e.type==='susp')&&!e.undone);
+  if(!e){toast('Không có lỗi để hoàn tác.');return}
+  e.undone=true;
+  if(e.type==='susp'&&!S.events.some(x=>x.type==='end'))S.status='running';
+  addEv({type:'sys',text:'Hoàn tác: '+e.text.replace(/^Ghi nhận lỗi: |^Đình chỉ: /,'')+(e.pts?' (+'+e.pts+')':'')});
+  toast('Đã hoàn tác.');
+}
+
+/* ===== Chốt kết quả ===== */
+function summary(){
+  const su=suspended(),sc=score();
+  return {date:new Date().toLocaleString('vi-VN'),ts:now(),name:cfg.name,cls:cfg.cls,trans:cfg.trans,score:su?null:sc,pass:!su&&sc>=cfg.pass,passMark:cfg.pass,
+    reason:su?('Đình chỉ: '+su.code):(sc>=cfg.pass?'':'Dưới '+cfg.pass+' điểm'),dur:elapsed(),dist:S.dist,vmax:S.vmax||0,vavg:S.vn?S.vsum/S.vn:0,
+    events:S.events.map(e=>({t:e.t,type:e.type,text:e.text,pts:e.pts||0,undone:!!e.undone}))};
+}
+function lockResult(){
+  if(S.status!=='ending')return;
+  openDlg('Chốt kết quả?','<p style="font-size:16px;margin:0">Sau khi chốt, điểm và số km bị khóa, không thể ghi thêm lỗi hay hoàn tác.</p>',
+   [{t:'Hủy',f:closeDlg},{t:'Chốt kết quả',c:'dan',f:()=>{
+     S.lockAt=now();S.status='done';releaseAwake();suggQ=[];
+     const r=summary();S.result=r;
+     S.events.push({t:elapsed(),type:'sum',text:r.score===null?'Kết quả: Không đạt (đình chỉ)':'Điểm chốt: '+r.score+' điểm'});
+     hist.unshift(r);hist=hist.slice(0,300);store.set('sh_hist',hist);save();render();
+     beep(r.pass?1318:262,.25,r.pass?3:2);speak(r.pass?'Đạt':'Không đạt');showResult(r);
+   }}]);
+}
+function resultText(r){
+  const L=[`KẾT QUẢ SÁT HẠCH ĐƯỜNG TRƯỜNG (luyện tập)`,`Ngày: ${r.date}`,`Học viên: ${r.name} · Hạng ${r.cls} · ${r.trans==='auto'?'Số tự động':'Số sàn'}`,
+   `Kết quả: ${r.pass?'ĐẠT':'KHÔNG ĐẠT'}${r.reason?' ('+r.reason+')':''}`,`Điểm: ${r.score===null?'Không tính điểm':r.score+'/100'} (đạt ≥ ${r.passMark})`,
+   `Thời gian: ${fmt(r.dur)} · Quãng đường (GPS): ${vn(r.dist,2)} km · Tốc độ tối đa: ${Math.round(r.vmax||0)} km/h · TB: ${Math.round(r.vavg||0)} km/h`,'','NHẬT KÝ:'];
+  r.events.forEach(e=>L.push(`${fmt(e.t)}  ${e.text}${e.type==='err'?' (−'+e.pts+')':''}${e.undone?' [đã hoàn tác]':''}`));
+  return L.join('\n');
+}
+function copyText(t){try{navigator.clipboard.writeText(t).then(()=>toast('Đã sao chép.'),()=>toast('Trình duyệt không cho phép sao chép.'))}catch(e){toast('Trình duyệt không cho phép sao chép.')}}
+function saveTxt(t,name){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){toast('Không tải được file trên trình duyệt này — hãy dùng Sao chép.')}}
+function tally(evs){
+  const m={};evs.filter(e=>e.type==='err'&&!e.undone).forEach(e=>{const k=e.text.replace('Ghi nhận lỗi: ','').replace(/ \(\d+ giây\)$/,'');m[k]=m[k]||{n:0,p:0};m[k].n++;m[k].p+=e.pts});
+  const rows=Object.entries(m);
+  return rows.length?`<table class="stack"><thead><tr><th>Lỗi</th><th class="num">Số lần</th><th class="num">Trừ</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${v.n}</td><td class="num">−${v.p}</td></tr>`).join('')}</tbody></table>`:'<p class="hint">Không có lỗi trừ điểm.</p>';
+}
+function showResult(r){
+  openDlg('Kết quả bài thi',`<div class="res"><div class="big ${r.pass?'ok':'no'}">${r.pass?'ĐẠT':'KHÔNG ĐẠT'}</div>
+   <div class="sc">${r.score===null?'Đình chỉ – không tính điểm':'<b>'+r.score+'</b> / 100 điểm'}</div>${r.reason?`<div class="hint" style="font-size:15px;margin-top:4px">${esc(r.reason)}</div>`:''}</div>
+   <div class="kv"><div><small>Thời gian</small><b>${fmt(r.dur)}</b></div><div><small>Quãng đường</small><b>${vn(r.dist,2)} km</b></div><div><small>Tốc độ tối đa</small><b>${Math.round(r.vmax||0)} km/h</b></div><div><small>Tốc độ TB</small><b>${Math.round(r.vavg||0)} km/h</b></div></div>${tally(r.events)}`,
+   [{t:'Sao chép',f:()=>copyText(resultText(r))},{t:'Tải .txt',f:()=>saveTxt(resultText(r),'ket-qua-sat-hach.txt')},{t:'Bài thi mới',c:'pri',f:()=>{closeDlg();newExam(true)}}]);
+}
+function newExam(force){
+  const go=()=>{S=fresh();suggQ=[];gps.last=null;save();render();closeDlg();toast('Sẵn sàng bài thi mới.')};
+  if(force||S.status==='idle'||S.status==='done'){go();return}
+  openDlg('Hủy bài thi đang diễn ra?','<p style="margin:0;font-size:16px">Bài thi hiện tại chưa chốt kết quả và sẽ không được lưu vào lịch sử.</p>',[{t:'Không',f:closeDlg},{t:'Hủy và làm bài mới',c:'dan',f:go}]);
+}
+
+/* ===== Hộp thoại ===== */
+let lastFocus=null;
+function openDlg(title,body,btns){
+  lastFocus=document.activeElement;$('dTitle').textContent=title;$('dBody').innerHTML=body;
+  const ft=$('dFoot');ft.innerHTML='';(btns||[{t:'Đóng',f:closeDlg}]).forEach(b=>{const x=document.createElement('button');x.className='btn '+(b.c||'');x.textContent=b.t;x.onclick=b.f;ft.appendChild(x)});
+  $('mask').classList.add('on');(ft.lastChild||$('dClose')).focus();
+}
+function closeDlg(){$('mask').classList.remove('on');if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch(e){}}
+$('dClose').onclick=closeDlg;
+$('mask').addEventListener('click',e=>{if(e.target===$('mask'))closeDlg()});
+
+function logDetail(){
+  const rows=S.events.map(e=>`<tr style="${e.undone?'opacity:.5;text-decoration:line-through':''}"><td class="num">${fmt(e.t)}</td><td>${esc(e.text)}${e.why?`<div class="hint">${esc(e.why)}</div>`:''}</td><td class="num" style="color:#ff6b78">${e.type==='err'?'−'+e.pts:''}</td></tr>`).join('');
+  openDlg('Nhật ký chi tiết',`<div class="kv"><div><small>Điểm</small><b>${suspended()?'Đình chỉ':score()}</b></div><div><small>Lỗi QT (−10)</small><b>${errs().filter(e=>e.grp==='QT').length}</b></div><div><small>Lỗi thao tác</small><b>${errs().filter(e=>e.grp!=='QT').length}</b></div><div><small>Quãng đường</small><b>${vn(S.dist,2)} km</b></div></div>
+   <h4 style="margin:6px 0">Tổng hợp lỗi</h4>${tally(S.events)}<h4 style="margin:16px 0 6px">Toàn bộ nhật ký</h4>
+   ${rows?`<table><thead><tr><th class="num">Lúc</th><th>Nội dung</th><th class="num">Điểm</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="hint">Chưa có sự kiện nào.</p>'}`,
+   [{t:'Sao chép nhật ký',f:()=>copyText(resultText(summary()))},{t:'Đóng',c:'pri',f:closeDlg}]);
+}
+function historyDlg(){
+  const sc=hist.filter(h=>h.score!==null);
+  const body=hist.length?`<p class="hint" style="margin-top:0">${hist.length} bài · Đạt ${hist.filter(h=>h.pass).length} · Điểm TB ${sc.length?Math.round(sc.reduce((a,h)=>a+h.score,0)/sc.length):'—'} · Tổng ${vn(hist.reduce((a,h)=>a+(h.dist||0),0),1)} km</p>
+   <table class="stack"><thead><tr><th>Ngày</th><th>Học viên</th><th class="num">Điểm</th><th>Kết quả</th><th class="num">Km</th><th class="num">Thời gian</th><th></th></tr></thead><tbody>
+   ${hist.map((h,i)=>`<tr><td>${esc(h.date)}</td><td>${esc(h.name)} <span class="hint">${esc(h.cls)}</span></td><td class="num">${h.score===null?'—':h.score}</td><td><span class="badge ${h.pass?'ok':'no'}">${h.pass?'Đạt':'Không đạt'}</span></td><td class="num">${vn(h.dist||0,2)}</td><td class="num">${fmt(h.dur)}</td><td><button class="btn" data-h="${i}" style="padding:6px 12px">Xem</button> <button class="btn" data-del="${i}" style="padding:6px 12px" aria-label="Xóa">×</button></td></tr>`).join('')}</tbody></table>`
+   :'<p class="hint" style="font-size:16px">Chưa có bài thi nào được chốt. Kết quả sẽ được lưu ở đây sau khi bấm "Chốt kết quả".</p>';
+  openDlg('Lịch sử bài thi',body,[...(hist.length?[{t:'Xóa toàn bộ',c:'dan',f:()=>openDlg('Xóa toàn bộ lịch sử?','<p style="margin:0">Thao tác này không thể hoàn tác.</p>',[{t:'Hủy',f:historyDlg},{t:'Xóa',c:'dan',f:()=>{hist=[];store.set('sh_hist',hist);historyDlg()}}])}]:[]),{t:'Đóng',c:'pri',f:closeDlg}]);
+  $('dBody').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const h=hist[+b.dataset.h];openDlg('Chi tiết bài thi',`<pre style="white-space:pre-wrap;font:14px/1.6 'Be Vietnam Pro',sans-serif;margin:0">${esc(resultText(h))}</pre>`,[{t:'Sao chép',f:()=>copyText(resultText(h))},{t:'Tải .txt',f:()=>saveTxt(resultText(h),'ket-qua-sat-hach.txt')},{t:'Quay lại',c:'pri',f:historyDlg}])});
+  $('dBody').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{hist.splice(+b.dataset.del,1);store.set('sh_hist',hist);historyDlg()});
+}
+function settingsDlg(){
+  loadVoices();const vv=viVoices();const running=active();
+  openDlg('Cài đặt',`
+   <div class="fld"><label for="fName">Họ tên học viên</label><input id="fName" value="${esc(cfg.name)}" autocomplete="off"></div>
+   <div class="fld2"><div class="fld"><label for="fCls">Hạng</label><select id="fCls">${['B','C1','C','D1','D2','D','B1/B','B2'].map(x=>`<option ${x===cfg.cls?'selected':''}>${x}</option>`).join('')}</select></div>
+   <div class="fld"><label for="fTr">Loại xe</label><select id="fTr"><option value="manual" ${cfg.trans==='manual'?'selected':''}>Số sàn</option><option value="auto" ${cfg.trans==='auto'?'selected':''}>Số tự động</option></select></div></div>
+   <div class="fld2"><div class="fld"><label for="fPass">Điểm đạt tối thiểu</label><input id="fPass" type="number" inputmode="numeric" min="50" max="100" value="${cfg.pass}" ${running?'disabled':''}></div>
+   <div class="fld"><label for="fRate">Tốc độ đọc hiệu lệnh: <span id="rateV">${cfg.rate}</span></label><input id="fRate" type="range" min=".6" max="1.4" step=".1" value="${cfg.rate}"></div></div>
+   <div class="fld"><label for="fVoice">Giọng đọc</label><select id="fVoice"><option value="">Tự động (ưu tiên tiếng Việt)</option>${voices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===cfg.voiceURI?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>
+    <span class="hint">${vv.length?'Đã tìm thấy '+vv.length+' giọng tiếng Việt.':'Chưa thấy giọng tiếng Việt trên máy này — hiệu lệnh vẫn hiện chữ lớn kèm tiếng bíp. Android: cài "Dữ liệu giọng nói tiếng Việt" trong Google TTS; iPhone/iPad: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt.'}</span></div>
+   <label class="tg"><span>Đọc hiệu lệnh bằng giọng nói</span><input type="checkbox" id="fV" ${cfg.voice?'checked':''}></label>
+   <label class="tg"><span>Tiếng bíp báo hiệu lệnh / lỗi</span><input type="checkbox" id="fB" ${cfg.beep?'checked':''}></label>
+   <label class="tg"><span>Giữ màn hình luôn sáng khi đang thi</span><input type="checkbox" id="fW" ${cfg.wake?'checked':''}></label>
+   <label class="tg"><span>Kiểm tra bằng GPS<small>Bài tăng/giảm số trong 100 m, đình chỉ 30 giây xuất phát</small></span><input type="checkbox" id="fG" ${cfg.gpsCheck?'checked':''}></label>
+   <label class="tg"><span>Tự động trừ điểm theo GPS<small>Tắt: hiện gợi ý để sát hạch viên xác nhận (khuyên dùng)</small></span><input type="checkbox" id="fA" ${cfg.autoGps?'checked':''}></label>
+   <label class="tg"><span>Hỏi xác nhận khi đình chỉ</span><input type="checkbox" id="fC" ${cfg.confirmSus?'checked':''}></label>
+   <label class="tg"><span>Hiện phím tắt trên nút (bàn phím)</span><input type="checkbox" id="fK" ${cfg.kbd?'checked':''}></label>
+   ${running?'<p class="hint">Đang có bài thi: điểm đạt chỉ đổi được khi chưa xuất phát.</p>':''}`,
+   [{t:'Nghe thử',f:()=>{readForm();beep(1046,.14,2);speak('Tăng số')}},{t:'Hủy',f:closeDlg},{t:'Lưu',c:'pri',f:()=>{readForm();store.set('sh_cfg',cfg);render();closeDlg();toast('Đã lưu cài đặt.')}}]);
+  $('fRate').oninput=e=>$('rateV').textContent=e.target.value;
+  function readForm(){cfg.name=$('fName').value.trim()||DEF.name;cfg.cls=$('fCls').value;cfg.trans=$('fTr').value;
+    if(!$('fPass').disabled)cfg.pass=Math.min(100,Math.max(50,parseInt($('fPass').value)||80));
+    cfg.rate=parseFloat($('fRate').value);cfg.voiceURI=$('fVoice').value;cfg.voice=$('fV').checked;cfg.beep=$('fB').checked;cfg.wake=$('fW').checked;cfg.gpsCheck=$('fG').checked;cfg.autoGps=$('fA').checked;cfg.confirmSus=$('fC').checked;cfg.kbd=$('fK').checked}
+}
+function guideDlg(){
+  openDlg('Hướng dẫn sử dụng',`<div class="gl">
+   <h4>Chuẩn bị trên xe</h4><ul><li>Mở trang bằng Chrome (Android) hoặc Safari (iPhone/iPad), <b>cho phép Vị trí chính xác</b>. Đặt máy gần kính lái để bắt GPS tốt.</li><li>Bấm chip <b>GPS</b> trên cùng để bật trước; chờ báo sai số dưới ±12 m là tốt.</li><li>Bật âm lượng phương tiện. Nên "Thêm vào màn hình chính" để mở như ứng dụng, toàn màn hình.</li></ul>
+   <h4>Trình tự 4 bài thi đường trường</h4><ul>
+   <li><b>Xuất phát:</b> thắt dây an toàn, bật xi nhan trái, nhả hết phanh tay, trong 15 m tăng từ số 1 lên số 3. Quá 30 giây chưa qua vị trí xuất phát → đình chỉ (GPS tự phát hiện).</li>
+   <li><b>Tăng số:</b> trong 100 m phải tăng 1 số và tốc độ tăng tối thiểu 5 km/h. App đo bằng GPS và báo ✓ hoặc gợi ý trừ 5 điểm.</li>
+   <li><b>Giảm số:</b> trong 100 m phải giảm 1 số và tốc độ giảm tối thiểu 5 km/h.</li>
+   <li><b>Kết thúc:</b> bật xi nhan phải, dừng xe sát lề phải, về N (số sàn) / P (số tự động), kéo phanh tay.</li></ul>
+   <h4>Cách tính điểm</h4><ul><li>Điểm khởi đầu 100, đạt khi ≥ ${cfg.pass}. Vi phạm quy tắc giao thông trừ 10 điểm/lần; lỗi thao tác trừ 5 điểm/lần.</li><li>Dùng số 3 trở lên khi tốc độ dưới 20 km/h: cứ 3 giây trừ 2 điểm — bấm thanh đếm để bắt đầu/dừng; app tự dừng khi GPS báo ≥ 20 km/h.</li><li>Đình chỉ (HL, TN, CL, XP) → Không đạt, không tính điểm.</li><li>Bấm nhầm: dùng <b>Hoàn tác lỗi gần nhất</b> trước khi chốt.</li></ul>
+   <h4>Về số km</h4><ul><li>Km đo bằng GPS thật, chỉ cộng từ lúc Xuất phát đến lúc Chốt kết quả. Điểm GPS sai số lớn hoặc khi xe đứng yên bị bỏ qua, nên số km có thể lệch khoảng 1–3% so với đồng hồ xe. Trong hầm hoặc dưới cầu cạn GPS có thể mất tạm thời.</li></ul>
+   <h4>Phím tắt (khi dùng bàn phím)</h4><ul><li>S Xuất phát · ↑ Tăng số · ↓ Giảm số · ←/→ Rẽ trái/phải · L Phát lại · K Kết thúc · G Đếm số ≥3 · 1–8 Lỗi QT · Shift+1–9, Shift+0 Lỗi thao tác · Ctrl+Z Hoàn tác</li></ul>
+   <p class="hint">Nội dung bài thi theo quy trình sát hạch lái xe trên đường đang áp dụng. Theo Thông tư 108/2026/TT-BCA, từ 01/3/2027 bài thi đường trường đổi sang nội dung mới (có bài vượt xe, chuyển làn) — app này là công cụ luyện tập, không thay thế thiết bị chấm điểm chính thức.</p></div>`,
+   [{t:'Đã hiểu',c:'pri',f:closeDlg}]);
+}
+
+/* ===== Dựng giao diện ===== */
+$('qtGrid').innerHTML=QT.map((v,i)=>`<button class="vio" data-v="${v.id}">${v.ic}<span class="n">${esc(v.n)}</span><span class="pts">−10 điểm</span><span class="cnt" data-c="${v.id}"></span><kbd>${i+1}</kbd></button>`).join('');
+$('comGrid').innerHTML=COM.map((v,i)=>`<button class="com" data-v="${v.id}" data-ph="${v.ph}">${v.ic}<span class="n">${esc(v.n)}</span><span class="ph">${PHN[v.ph]}</span><span class="pts">−5 điểm</span><span class="cnt" data-c="${v.id}"></span>${i<10?`<kbd>⇧${(i+1)%10}</kbd>`:''}</button>`).join('');
+$('susList').innerHTML=SUS.map(s=>`<button class="sbtn" data-s="${s.id}"><span class="d"></span><span><b>${s.id}</b> – ${esc(s.n)}</span></button>`).join('');
+$('subcmds').insertAdjacentHTML('beforeend',SUBCMD.map(c=>`<button class="chip" data-cmd="${c.id}">${esc(c.n)}${c.k?` <kbd>${c.k}</kbd>`:''}</button>`).join(''));
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>penalize(b.dataset.v,b));
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>suspend(b.dataset.s));
+document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd));
+$('cGo').onclick=()=>command('go');$('cUp').onclick=()=>command('up');$('cDn').onclick=()=>command('down');
+$('btnReplay').onclick=replay;$('btnEnd').onclick=endCmd;$('btnLock').onclick=lockResult;$('btnUndo').onclick=undo;$('g3').onclick=g3Toggle;
+$('btnNew').onclick=()=>newExam(false);$('btnSettings').onclick=settingsDlg;$('who').onclick=settingsDlg;
+$('btnHistory').onclick=historyDlg;$('btnGuide').onclick=guideDlg;$('btnLogDetail').onclick=logDetail;
+
+function scoreClass(){const su=suspended(),sc=score();return su?'susp':sc<cfg.pass?'bad':sc<cfg.pass+10?'warn':''}
+function render(){
+  document.body.classList.toggle('nokbd',!cfg.kbd);
+  $('iName').textContent=cfg.name;$('iClass').textContent=cfg.cls;$('iCar').textContent=cfg.trans==='auto'?'Số tự động':'Số sàn';$('passTxt').textContent=cfg.pass;
+  const su=suspended(),sc=score(),cl=scoreClass();
+  $('scoreBox').className='score'+(cl?' '+cl:'');$('hScore').className='hs'+(cl?' '+cl:'');
+  $('score').textContent=su?'Đình chỉ':sc;$('hScore').textContent=su?'Đình chỉ':sc;$('scoreOf').style.display=su?'none':'';
+  $('scoreLbl').textContent=S.status==='done'?'Điểm chốt':'Điểm hiện tại';
+  let cls='',txt='Chờ xuất phát';
+  if(S.status==='running'){cls='run';txt=sc<cfg.pass?'Đang sát hạch · dưới điểm đạt':'Đang sát hạch'}
+  else if(S.status==='ending'){cls=su?'fail':'end';txt=su?'Đã đình chỉ · chờ chốt':'Đã kết thúc · chờ chốt kết quả'}
+  else if(S.status==='done'){const r=S.result;cls=r&&r.pass?'pass':'fail';txt=r&&r.pass?'Kết quả: ĐẠT':'Kết quả: KHÔNG ĐẠT'}
+  $('status').className='st '+cls;$('statusTxt').textContent=txt;
+  const run=S.status==='running',act=active()&&!su;
+  $('cGo').disabled=S.status!=='idle';$('goTitle').textContent=S.status==='idle'?'Xuất phát':'Đã xuất phát';$('goSub').textContent=S.status==='idle'?'Bắt đầu bài sát hạch':'Đồng hồ và GPS đang chạy';
+  $('cUp').disabled=$('cDn').disabled=!run;document.querySelectorAll('[data-cmd]').forEach(b=>b.disabled=!run);
+  $('btnReplay').disabled=!(active()&&S.lastCmd);
+  document.querySelectorAll('[data-v]').forEach(b=>b.disabled=!act);
+  const ph=S.phase;
+  document.querySelectorAll('.com').forEach(b=>{const p=b.dataset.ph;b.classList.toggle('rel',act&&!!ph&&p===ph);b.classList.toggle('dim',act&&!!ph&&p!==ph&&p!=='all')});
+  $('phaseHint').textContent=act&&ph?'Đang ở bài: '+PHN[ph]:'';
+  document.querySelectorAll('[data-s]').forEach(b=>b.disabled=!active()||!!su);
+  $('g3').disabled=!act&&!S.g3;$('g3').classList.toggle('on',!!S.g3);
+  if(!S.g3){$('g3H').textContent='Bấm để bắt đầu đếm · bấm lần nữa để dừng';$('g3R').textContent='−2 điểm / 3 giây'}
+  $('btnEnd').disabled=!run;$('btnLock').disabled=S.status!=='ending';
+  $('btnUndo').disabled=!active()||!S.events.some(e=>(e.type==='err'||e.type==='susp')&&!e.undone);
+  document.querySelectorAll('[data-c]').forEach(c=>{const n=count(c.dataset.c);c.textContent='×'+n;c.classList.toggle('on',n>0)});
+  const order=['xp','up','dn','kt'];
+  $('steps').innerHTML=order.map((k,i)=>`<div class="step ${S.phase===k&&S.status!=='done'?'cur':S.done[k]?'done':''}"><span class="n">${S.done[k]&&S.phase!==k?'✓':i+1}</span><span>${PHN[k]}</span></div>`).join('');
+  const log=$('log');
+  log.innerHTML=S.events.length?S.events.map(e=>`<li class="${e.type}${e.undone?' undone':''}"><span class="d"></span><span class="t">${fmt(e.t)}</span><span class="tx">${esc(e.text)}${e.type==='err'?` <em>(−${e.pts})</em>`:''}</span></li>`).join('')
+    +(active()&&!su?`<li class="sum"><span class="d"></span><span class="t" id="sumT">${fmt(elapsed())}</span><span class="tx">Điểm hiện tại: <b>${sc} điểm</b></span></li>`:'')
+    :'<li class="empty">Chưa có sự kiện. Bấm "Xuất phát" để bắt đầu.</li>';
+  log.scrollTop=log.scrollHeight;
+  renderSugg();renderLive();
+}
+function renderGps(){
+  const g=gpsLabel();$('gpsChip').className='chipst '+g.c;$('gpsTxt').textContent=g.s;
+  const box=$('gpsBox');
+  if(gps.watch===null||gps.err){box.innerHTML=`<span>${esc(gps.err||'Tốc độ và km đo bằng GPS của thiết bị.')}</span>${gps.watch===null?'<button id="gpsOn">Bật GPS</button>':''}`;const b=$('gpsOn');if(b)b.onclick=gpsStart}
+  else box.innerHTML=`<span>${esc(g.long)}</span>`;
+}
+function renderLive(){
+  $('time').textContent=$('hTime').textContent=fmt(elapsed());
+  const st=$('sumT');if(st)st.textContent=fmt(elapsed());
+  const v=S.status==='done'?null:gpsSpeed();
+  const vs=v===null?'—':Math.round(v);
+  $('speed').innerHTML=vs+' <i>km/h</i>';$('hSpeed').innerHTML=vs+' <i>km/h</i>';
+  $('vmax').textContent='Tối đa '+(S.vmax?Math.round(S.vmax)+' km/h':'—');
+  $('dist').innerHTML=vn(S.dist,2)+' <i>km</i>';$('hDist').innerHTML=vn(S.dist,2)+' <i>km</i>';
+  $('distM').textContent=Math.round(S.dist*1000).toLocaleString('vi-VN')+' m';
+  const ck=$('chk');
+  if(S.pend&&active()){const dd=Math.max(0,S.dist*1000-S.pend.d0),need=S.pend.k==='up'?'≥ '+Math.round(S.pend.v0+5):'≤ '+Math.round(S.pend.v0-5);
+    $('chkTxt').textContent=`Đang kiểm tra ${PHN[S.pend.k].toLowerCase()}: ${Math.round(S.pend.v0)} → ${v===null?'—':Math.round(v)} km/h (cần ${need}) · ${Math.round(dd)}/100 m`;$('chkBar').style.width=Math.min(100,dd)+'%';ck.classList.add('on')}
+  else if(S.xp&&active()){const s=Math.max(0,30-(now()-S.xp.t0)/1000);$('chkTxt').textContent=`Chờ xe qua vị trí xuất phát · còn ${Math.ceil(s)} giây`;$('chkBar').style.width=(100-s/30*100)+'%';ck.classList.add('on')}
+  else ck.classList.remove('on');
+  if(S.g3===null&&active()&&v!==null&&v<20&&v>0)$('g3H').textContent='GPS: '+Math.round(v)+' km/h (< 20) · bấm nếu học viên đang để số ≥ 3';
+  renderGps();
+}
+setInterval(()=>{checks();g3Tick();renderLive()},500);
+setInterval(()=>{if(active())save()},3000);
+
+document.addEventListener('keydown',e=>{
+  if($('mask').classList.contains('on')){if(e.key==='Escape')closeDlg();return}
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const m=/^Digit([0-9])$/.exec(e.code);
+  if(m){const n=+m[1];if(e.shiftKey){const i=n===0?9:n-1;if(COM[i])penalize(COM[i].id,document.querySelector(`.com[data-v="${COM[i].id}"]`))}else if(n>=1&&n<=8)penalize(QT[n-1].id,document.querySelector(`.vio[data-v="${QT[n-1].id}"]`));e.preventDefault();return}
+  const k=e.key.toLowerCase();
+  if(k==='s')command('go');else if(e.key==='ArrowUp'){e.preventDefault();command('up')}else if(e.key==='ArrowDown'){e.preventDefault();command('down')}
+  else if(e.key==='ArrowLeft')command('left');else if(e.key==='ArrowRight')command('right');
+  else if(k==='l')replay();else if(k==='k')endCmd();else if(k==='g')g3Toggle();
+});
+
+render();
+/* Bật GPS sẵn nếu đã được cấp quyền hoặc đang có bài thi dở */
+try{if(active())gpsStart();else if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')gpsStart()}).catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
